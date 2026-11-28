@@ -63,7 +63,7 @@ test("aborted variants expose a visible non-selectable marker", () => {
 });
 
 test("branch creation opens an isolated, editable experiment laboratory", () => {
-  for (const id of ["experiment-lab-dialog","experiment-lab-name","experiment-lab-prompt","experiment-lab-workflow","experiment-lab-scoring-mode","experiment-lab-endpoint","experiment-lab-model","experiment-lab-run","experiment-lab-save"]) assert.ok(html.includes('id="'+id+'"'));
+  for (const id of ["experiment-lab-dialog","experiment-lab-name","experiment-lab-prompt","experiment-lab-prompt-select","experiment-lab-workflow","experiment-lab-workflow-graph","experiment-lab-workflow-json-toggle","experiment-lab-scoring-mode","experiment-lab-endpoint","experiment-lab-model","experiment-lab-run","experiment-lab-save"]) assert.ok(html.includes('id="'+id+'"'));
   assert.ok(app.includes("openBranchExperimentDialog(sourceTurn,null)"));
   assert.ok(app.includes("openBranchExperimentDialog(null,branch)"));
   assert.ok(app.includes("Modifier l’expérience"));
@@ -75,6 +75,10 @@ test("branch creation opens an isolated, editable experiment laboratory", () => 
   assert.ok(app.includes("validateWorkflow(workflow)"));
   assert.ok(styles.includes(".experiment-lab-dialog"));
   assert.ok(styles.includes(".experiment-lab-workflow-card"));
+  assert.ok(app.includes("getPromptLibrary()"));
+  assert.ok(app.includes("mountWorkflowEditor({container:$(\"experiment-lab-workflow-graph\""));
+  assert.ok(app.includes("experiment-lab-prompt-select"));
+  assert.ok((await readFile(new URL("../workflow-editor.js", import.meta.url), "utf8")).includes("＋ Condition"));
 });
 
 test("selected branch label remains readable in dark mode", () => {
