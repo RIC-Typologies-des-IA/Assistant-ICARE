@@ -49,3 +49,26 @@ test("included context resolves nested data paths and ignores absent include con
   {key:"score-user.scores.I",value:1},{key:"missing",value:undefined}
  ]);
 });
+
+test("smoke: disabled scoring nodes remain visible in configuration but are skipped by the executor",async()=>{
+ const selected=structuredClone(DEFAULT_WORKFLOW);
+ selected.steps.find(step=>step.id==="score-assistant").enabled=false;
+ const {observed,result}=await run(selected);
+ assert.deepEqual(result.trace.map(item=>[item.stepId,item.status]),[
+  ["score-user","success"],["model","success"],["score-assistant","skipped"],["finalize","success"]
+ ]);
+ assert.equal(observed.assistantInput,null,"the disabled assistant scoring executor must not run");
+ assert.equal(observed.final.content,"Réponse générée par le LLM.");
+ assert.equal(selected.steps.find(step=>step.id==="score-assistant").enabled,false,"the configured node remains in the workflow definition");
+});
+
+test("smoke: disabling user scoring skips the start node and continues with the LLM",async()=>{
+ const selected=structuredClone(DEFAULT_WORKFLOW);
+ selected.steps.find(step=>step.id==="score-user").enabled=false;
+ const {observed,result}=await run(selected);
+ assert.deepEqual(result.trace.map(item=>[item.stepId,item.status]),[
+  ["score-user","skipped"],["model","success"],["score-assistant","success"],["finalize","success"]
+ ]);
+ assert.deepEqual(observed.modelContext,[]);
+ assert.equal(observed.final.content,"Réponse générée par le LLM.");
+});
