@@ -1564,3 +1564,7 @@ html[data-theme="dark"] .experiment-lab-card textarea,html[data-theme="dark"] .e
 @media(max-width:760px){.experiment-lab-grid{grid-template-columns:minmax(0,1fr)}.experiment-lab-workflow-card{grid-column:auto}.experiment-lab-actions{justify-content:stretch}.experiment-lab-actions .button{flex:1 1 100%}}
 
 .experiment-lab-workflow-toolbar{display:flex;justify-content:flex-end;margin:6px 0}
+
+/* Variante : bibliothèque de prompts et workflow graphique partagé avec le Laboratoire. */
+.experiment-lab-card #experiment-lab-prompt-select{width:100%;min-width:0}.experiment-lab-inline-status{display:block;min-height:1.2em;color:var(--muted,#65758a);font-size:.78rem}.experiment-lab-workflow-graph{min-height:320px;max-height:62vh;overflow:auto}.experiment-lab-workflow-graph[hidden]{display:none!important}#experiment-lab-workflow[hidden]{display:none!important}.experiment-lab-workflow-card .workflow-graph-canvas{min-height:420px}.experiment-lab-workflow-card .workflow-graph-editor{min-width:0}.experiment-lab-workflow-toolbar{justify-content:space-between;gap:8px;flex-wrap:wrap}.workflow-graph-edge-branch{stroke-dasharray:6 4;stroke-width:3}
+@media(max-width:760px){.experiment-lab-workflow-graph{max-height:55vh}.experiment-lab-workflow-card .workflow-graph-canvas{min-height:390px}}
