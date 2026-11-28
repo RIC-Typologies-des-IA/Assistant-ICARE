@@ -90,8 +90,8 @@ test("selected branch label remains readable in dark mode", () => {
 
 test("experimental workflow snapshot and graph distinguish user input, model data and aggregated scoring", () => {
   assert.ok(app.includes('delete request.max_tokens'), "clearing max_tokens must clear the saved override");
-  assert.ok(workflowEngine.includes('input:"score-user",include:["score-user"]'), "the LLM must consume the same external message and user-score context");
-  assert.ok(workflowEngine.includes('input:"score-assistant"'), "the final output must gather both scoring results");
+  assert.ok(workflowEngine.includes('input:"userMessage",include:["score-user"]'), "the LLM must consume the same external message and user-score context");
+  assert.ok(workflowEngine.includes('input:"model",include:["score-user","score-assistant"]'), "the final output must gather both scoring results");
   assert.ok(styles.includes(".workflow-graph-edge-context"), "context edge styling belongs to the stylesheet");
   assert.ok(workflowEditor.includes('workflow-graph-edge-"+kind'), "the editor builds edge classes dynamically");
   assert.ok(workflowEditor.includes("workflow-graph-input-source"));
