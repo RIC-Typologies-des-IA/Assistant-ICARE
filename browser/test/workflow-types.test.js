@@ -11,7 +11,7 @@ test("existing default workflow is valid under typed dataflow rules",()=>{
   step("finish","output","model")
  ]};
  assert.equal(validateWorkflow(workflow),true);
- assert.equal(workflow.steps.at(-1).input,"score-assistant");
+ assert.equal(workflow.steps.at(-1).input,"model");
 });
 test("rejects a document result wired directly into scoring",()=>{
  const workflow={schemaVersion:1,start:"document",steps:[
