@@ -662,7 +662,7 @@ function renderScoringRadar(turnCount=state.turns.length){
    const points=order.map((code,i)=>{const value=Math.max(0,Math.min(1,Number(values?.[code])||0));return (cx+Math.cos(angles[i])*r*value)+","+(cy+Math.sin(angles[i])*r*value);}).join(" ");
    seriesPoints[id]=points;
    const polygon=make("polygon",{points,fill:filled?color:"none","fill-opacity":filled?".58":"0",stroke:color,"stroke-width":filled?2.8:3,"stroke-linejoin":"round","stroke-linecap":"round"});
-   polygon.id=svgId+"-"+id;polygon.dataset.radarSeries=id;const hasValues=id==="radar-user-latest"?scores.hasUserLatest:id==="radar-assistant-latest"?scores.hasAssistantLatest:id==="radar-user-average"?scores.hasUserAverage:scores.hasAssistantAverage;polygon.style.display=visibility[id]&&hasValues?"":"none";svg.append(polygon);
+   polygon.id=svgId+"-"+id;polygon.dataset.radarSeries=id;const hasValues=id==="radar-user-latest"?scores.hasUserLatest:id==="radar-assistant-latest"?scores.hasAssistantLatest:id==="radar-user-average"?(turns.length===0||scores.hasUserAverage):(turns.length===0||scores.hasAssistantAverage);polygon.style.display=visibility[id]&&hasValues?"":"none";svg.append(polygon);
   }
   // Hachures limitées à l’intersection géométrique des deux moyennes cumulées.
   if(kind==="average"){
