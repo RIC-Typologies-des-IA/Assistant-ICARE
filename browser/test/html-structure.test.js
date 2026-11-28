@@ -8,6 +8,7 @@ const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 const branchNavigation = await readFile(new URL("../branch-navigation.js", import.meta.url), "utf8");
 const workflowEditor = await readFile(new URL("../workflow-editor.js", import.meta.url), "utf8");
+const workflowEngine = await readFile(new URL("../workflow-engine.js", import.meta.url), "utf8");
 
 function walk(node, visit) {
   visit(node);
@@ -84,4 +85,16 @@ test("branch creation opens an isolated, editable experiment laboratory", () => 
 
 test("selected branch label remains readable in dark mode", () => {
   assert.ok(styles.includes('html[data-theme="dark"] .branch-lane-choice.is-active{background:#29496c;color:#fff'));
+});
+
+
+test("experimental workflow snapshot and graph distinguish user input, model data and aggregated scoring", () => {
+  assert.ok(app.includes('delete request.max_tokens'), "clearing max_tokens must clear the saved override");
+  assert.ok(workflowEngine.includes('input:"userMessage",include:["score-user"]'), "the LLM must consume the same external message and user-score context");
+  assert.ok(workflowEngine.includes('include:["score-user","score-assistant"]'), "the final output must gather both scoring results");
+  assert.ok(styles.includes(".workflow-graph-edge-context"), "context edge styling belongs to the stylesheet");
+  assert.ok(workflowEditor.includes('workflow-graph-edge-"+kind'), "the editor builds edge classes dynamically");
+  assert.ok(workflowEditor.includes("workflow-graph-input-source"));
+  assert.ok(workflowEditor.includes("for(const included of step.include||[])"));
+  assert.ok(app.includes("let nextState=createExperimentState(state.experimentState)"), "editing must persist a staged state before replacing the live state");
 });
