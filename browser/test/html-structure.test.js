@@ -8,6 +8,7 @@ const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 const branchNavigation = await readFile(new URL("../branch-navigation.js", import.meta.url), "utf8");
 const workflowEditor = await readFile(new URL("../workflow-editor.js", import.meta.url), "utf8");
+const workflowEngine = await readFile(new URL("../workflow-engine.js", import.meta.url), "utf8");
 
 function walk(node, visit) {
   visit(node);
@@ -89,8 +90,8 @@ test("selected branch label remains readable in dark mode", () => {
 
 test("experimental workflow snapshot and graph distinguish user input, model data and aggregated scoring", () => {
   assert.ok(app.includes('delete request.max_tokens'), "clearing max_tokens must clear the saved override");
-  assert.ok(app.includes('input:"userMessage",include:["score-user"]'), "the LLM must consume the same external message and user-score context");
-  assert.ok(app.includes('include:["score-user","score-assistant"]'), "the final output must gather both scoring results");
+  assert.ok(workflowEngine.includes('input:"userMessage",include:["score-user"]'), "the LLM must consume the same external message and user-score context");
+  assert.ok(workflowEngine.includes('include:["score-user","score-assistant"]'), "the final output must gather both scoring results");
   assert.ok(workflowEditor.includes("workflow-graph-edge-context"));
   assert.ok(workflowEditor.includes("workflow-graph-input-source"));
   assert.ok(workflowEditor.includes("for(const included of step.include||[])"));
