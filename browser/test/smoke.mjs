@@ -310,14 +310,14 @@ try{
   const branchReplayId=await page.locator("#conversation-branch-select option").nth(1).getAttribute("value");
   await page.locator("#conversation-branch-select").selectOption(branchReplayId);
   assert.equal(await page.locator(".message.user").count(),2,"la lignée de variante doit inclure le message source puis sa propre exécution");
-  assert.equal(await page.locator("#radar-accumulation-count").textContent(),"2 échange(s) pris en compte","le radar de variante doit cumuler le message source et sa réponse propre");
+  assert.equal(await page.locator("#radar-accumulation-count").textContent(),"1 échange(s) pris en compte","le radar doit exclure l’exécution volontairement non scorée");
   const sourceNode=historyTree.locator(".branch-lane-root .branch-time-dot").first();
   await sourceNode.click();
   assert.equal(await page.locator(".message.user").count(),1,"le nœud source doit être sélectionnable sans sauter au message suivant");
   assert.equal(await page.locator("#radar-accumulation-count").textContent(),"1 échange(s) pris en compte","le radar doit suivre le nœud source sélectionné");
   await page.keyboard.press("ArrowRight");
   assert.equal(await page.locator(".message.user").count(),2,"la flèche droite doit avancer au premier échange propre à la variante");
-  assert.equal(await page.locator("#radar-accumulation-count").textContent(),"2 échange(s) pris en compte","le radar doit avancer avec le nœud de variante");
+  assert.equal(await page.locator("#radar-accumulation-count").textContent(),"1 échange(s) pris en compte","le radar doit rester synchronisé sans assimiler l’absence de score à un zéro");
   await page.keyboard.press("ArrowLeft");
   assert.equal(await page.locator(".message.user").count(),1,"la flèche gauche doit revenir au message source de la variante");
   await page.keyboard.press("ArrowLeft");
@@ -329,7 +329,7 @@ try{
   assert.equal(await page.locator(".message.user").count(),1,"la reprise doit se placer sur le message source");
   await page.keyboard.press("ArrowRight");
   assert.equal(await page.locator(".message.user").count(),2,"un nouvel avancement doit afficher le premier message propre à la variante");
-  assert.equal(await page.locator("#radar-accumulation-count").textContent(),"2 échange(s) pris en compte","le radar doit retrouver le cumul complet de la variante");
+  assert.equal(await page.locator("#radar-accumulation-count").textContent(),"1 échange(s) pris en compte","le radar doit exclure les exécutions non scorées du cumul");
   const originalChoice=historyTree.locator(".branch-lane-root > .branch-lane-heading .branch-lane-choice");
   await originalChoice.click();
   const darkLabel=await originalChoice.evaluate(el=>{document.documentElement.dataset.theme="dark";const style=getComputedStyle(el);return {color:style.color,background:style.backgroundColor};});
