@@ -1562,3 +1562,5 @@ html[data-theme="dark"] .branch-time-dot.is-empty{border-color:#f0b35b;color:#f0
 html[data-theme="dark"] .experiment-lab-card{background:#172333;border-color:#40536b}
 html[data-theme="dark"] .experiment-lab-card textarea,html[data-theme="dark"] .experiment-lab-card input,html[data-theme="dark"] .experiment-lab-card select{background:#101a27;color:#e6eef8;border-color:#40536b}
 @media(max-width:760px){.experiment-lab-grid{grid-template-columns:minmax(0,1fr)}.experiment-lab-workflow-card{grid-column:auto}.experiment-lab-actions{justify-content:stretch}.experiment-lab-actions .button{flex:1 1 100%}}
+
+.experiment-lab-workflow-toolbar{display:flex;justify-content:flex-end;margin:6px 0}
