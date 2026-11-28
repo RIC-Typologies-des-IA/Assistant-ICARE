@@ -1582,3 +1582,5 @@ html[data-theme="dark"] .workflow-graph-input-source text{fill:#e6eef8}
 
 .workflow-graph-node.is-disabled{opacity:.48;filter:grayscale(.8);border-style:dashed;background:var(--surface-muted,Canvas);}
 .workflow-graph-node.is-disabled .workflow-graph-node-head::after{content:"INACTIF";font-size:.62rem;letter-spacing:.06em;font-weight:700;color:var(--muted-color,#777);border:1px solid currentColor;border-radius:4px;padding:.08rem .25rem;}
+
+.workflow-graph-edge-disabled{opacity:.16;stroke-dasharray:2 6;}
