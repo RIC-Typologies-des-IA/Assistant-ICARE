@@ -371,6 +371,7 @@ try{
   await page.locator("#experiment-lab-scoring-mode").selectOption("user");
   assert.equal(await page.locator('#experiment-lab-workflow-graph .workflow-graph-node[data-id="score-user"]').evaluate(el=>el.classList.contains("is-disabled")),false,"le nœud de scoring utilisateur doit rester actif dans le diagramme");
   assert.equal(await page.locator('#experiment-lab-workflow-graph .workflow-graph-node[data-id="score-assistant"]').evaluate(el=>el.classList.contains("is-disabled")),true,"le nœud de scoring assistant doit apparaître désactivé dans le diagramme");
+  await page.waitForFunction(()=>document.querySelectorAll("#experiment-lab-workflow-graph .workflow-graph-edge-disabled").length>0,{timeout:5000});
   assert.ok(await page.locator("#experiment-lab-workflow-graph .workflow-graph-edge-disabled").count()>0,"les connexions issues des étapes désactivées doivent également apparaître inactives");
   await page.locator("#experiment-lab-run").click();
   await page.locator("#experiment-lab-dialog").waitFor({state:"hidden"});
