@@ -427,7 +427,8 @@ try{
   assert.match(await assistantScoreLine.textContent(),/Réponse ICARE · I 91 % · C 72 % · A 84 % · R 63 % · E 58 %/,"le score de la réponse doit être lisible sous la réponse");
   const chatSystem=chatPayloads.at(-1)?.messages?.find(message=>message.role==="system")?.content||"";
   assert.match(chatSystem,/ÉVALUATION AUTOMATIQUE ICARE/,"le LLM doit être informé du scoring applicatif automatique");
-  assert.match(chatSystem,/évalue le message utilisateur avant la génération/,"le LLM doit comprendre que le scoring utilisateur intervient avant la génération et que le score est transmis au modèle");
+  assert.match(chatSystem,/évalue le message utilisateur indépendamment de la génération/,"le LLM doit comprendre que le scoring utilisateur est une mesure indépendante");
+  assert.match(chatSystem,/Aucun résultat du scoring utilisateur n’est transmis au LLM/,"le score utilisateur ne doit pas être injecté dans le contexte par défaut");
   await page.locator("#messages .message.user > .conversation-variant-create").first().click();
   await page.locator("#experiment-lab-dialog").waitFor({state:"visible"});
   await page.locator("#experiment-lab-name").fill("Brouillon sans exécution");
