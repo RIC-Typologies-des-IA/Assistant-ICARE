@@ -10,7 +10,7 @@ const WORKFLOW_TYPES={
  output:{output:"FinalOutput",input:["LLMResponse","Text","ScoreReport","Document","JSON"]}
 };
 export const workflowOutputType=step=>WORKFLOW_TYPES[step?.type]?.output||"Any";
-export function collectIncludedWorkflowContext(step,context={}){return (Array.isArray(step?.include)?step.include:[]).map(key=>({key,value:pathValue(context,key)}));}
+export function collectIncludedWorkflowContext(step,context={}){return (Array.isArray(step?.include)?step.include:[]).map(key=>({key,value:pathValue(context,key)})).filter(item=>item.value!==undefined);}
 export function validateWorkflow(workflow){
  if(!workflow||workflow.schemaVersion!==1||!Array.isArray(workflow.steps))throw Error("Workflow invalide : schemaVersion 1 et steps sont requis.");
  const ids=new Set();
