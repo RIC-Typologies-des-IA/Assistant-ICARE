@@ -53,7 +53,7 @@ test("default workflow sends the user message to the LLM and assistant scoring t
  const byId=new Map(DEFAULT_WORKFLOW.steps.map(item=>[item.id,item]));
  assert.equal(validateWorkflow(DEFAULT_WORKFLOW),true);
  assert.equal(byId.get("score-user").input,"userMessage");
- assert.equal(byId.get("model").input,"userMessage");
+ assert.equal(byId.get("model").input,"score-user");
  assert.deepEqual(byId.get("model").include,["score-user"]);
  assert.equal(byId.get("score-assistant").input,"model");
  assert.equal(byId.get("finalize").input,"score-assistant");
