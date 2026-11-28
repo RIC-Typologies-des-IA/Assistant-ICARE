@@ -311,6 +311,8 @@ try{
   await page.locator("#conversation-branch-select").selectOption(branchReplayId);
   assert.equal(await page.locator(".message.user").count(),2,"la lignée de variante doit inclure le message source puis sa propre exécution");
   assert.equal(await page.locator("#radar-accumulation-count").textContent(),"1 échange(s) pris en compte","le radar doit exclure l’exécution volontairement non scorée");
+  assert.equal(await page.locator("#radar-latest-count").textContent(),"Scoring désactivé pour cet échange","le radar doit expliciter l’absence de score plutôt que présenter un zéro");
+  assert.equal(await page.locator("#radar-latest [data-radar-series=radar-user-latest]").evaluate(el=>getComputedStyle(el).display),"none","la série utilisateur doit être masquée quand le scoring est désactivé");
   const sourceNode=historyTree.locator(".branch-lane-root .branch-time-dot").first();
   await sourceNode.click();
   assert.equal(await page.locator(".message.user").count(),1,"le nœud source doit être sélectionnable sans sauter au message suivant");
