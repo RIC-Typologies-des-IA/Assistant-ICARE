@@ -46,8 +46,9 @@ test("included context resolves nested data paths and ignores absent include con
  const context={"score-user":{scores:{I:1}}};
  assert.deepEqual(collectIncludedWorkflowContext({id:"model"},context),[]);
  assert.deepEqual(collectIncludedWorkflowContext({include:["score-user.scores.I","missing"]},context),[
-  {key:"score-user.scores.I",value:1},{key:"missing",value:undefined}
+  {key:"score-user.scores.I",value:1}
  ]);
+ assert.deepEqual(collectIncludedWorkflowContext({include:["score-user"]},{}),[],"une étape désactivée ne doit pas injecter une valeur absente");
 });
 
 test("smoke: disabled scoring nodes remain visible in configuration but are skipped by the executor",async()=>{
