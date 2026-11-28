@@ -229,7 +229,7 @@ async function openBranchExperimentDialog(sourceTurn=null,branchToEdit=null){
   if(sourceIndex<0)throw Error("Le message source n’est plus disponible dans cette conversation.");
   contextTurns=sourceLine.slice(0,sourceIndex);parentBranchId=sourceTurn.experiment?.branchId||"main";
   const selectedBranch=state.experimentState?.branches?.find(branch=>branch.configurationSnapshot?.id===state.selectedExperimentConfigurationId);
-  baseSnapshot=sourceTurn.experiment?.configurationSnapshot||selectedBranch?.configurationSnapshot||null;
+  baseSnapshot=selectedBranch?.configurationSnapshot||sourceTurn.experiment?.configurationSnapshot||null;
  }
  const documents=baseSnapshot?JSON.parse(JSON.stringify(baseSnapshot.documents||{})):await icareLaboratory.getSnapshot();
  let workflow=baseSnapshot?.workflow||null;
