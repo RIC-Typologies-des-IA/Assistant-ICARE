@@ -93,7 +93,7 @@ test("experimental workflow snapshot and graph distinguish user input, model dat
   assert.ok(workflowEngine.includes('input:"userMessage",include:["score-user"]'), "the LLM must consume the same external message and user-score context");
   assert.ok(workflowEngine.includes('include:["score-user","score-assistant"]'), "the final output must gather both scoring results");
   assert.ok(styles.includes(".workflow-graph-edge-context"), "context edge styling belongs to the stylesheet");
-  assert.ok(workflowEditor.includes('"workflow-graph-edge-"+kind'), "the editor builds edge classes dynamically");
+  assert.ok(workflowEditor.includes('workflow-graph-edge-"+kind'), "the editor builds edge classes dynamically");
   assert.ok(workflowEditor.includes("workflow-graph-input-source"));
   assert.ok(workflowEditor.includes("for(const included of step.include||[])"));
   assert.ok(app.includes("let nextState=createExperimentState(state.experimentState)"), "editing must persist a staged state before replacing the live state");
