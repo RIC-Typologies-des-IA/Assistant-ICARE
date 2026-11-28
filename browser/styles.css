@@ -1538,3 +1538,29 @@ html[data-theme="dark"] .branch-lane-choice.is-active{background:#29496c;color:#
 .branch-tree:focus-visible{outline:2px solid var(--accent,#4777b8);outline-offset:3px;border-radius:6px}
 .branch-time-dot.is-empty{display:grid;place-items:center;width:16px;height:16px;min-width:16px;border:1px dashed #b45309;border-radius:3px;background:transparent;color:#b45309;font-size:13px;font-weight:800;line-height:1;box-shadow:none;cursor:default}
 html[data-theme="dark"] .branch-time-dot.is-empty{border-color:#f0b35b;color:#f0b35b;background:rgba(240,179,91,.08);box-shadow:none}
+
+/* Laboratoire d’expérimentation isolé par branche */
+.experiment-lab-dialog{width:min(1120px,96vw);max-width:1120px;max-height:92vh;overflow:auto}
+.experiment-lab-dialog>.dialog-content{width:100%;max-width:none;box-sizing:border-box}
+.experiment-lab-name{display:grid;gap:6px;margin:12px 0 16px}
+.experiment-lab-name input,.experiment-lab-card input,.experiment-lab-card select{width:100%;min-width:0}
+.experiment-lab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.experiment-lab-card{min-width:0;border:1px solid var(--border,#dce3ec);border-radius:10px;padding:14px;background:var(--surface-soft,#f8fafc)}
+.experiment-lab-card h3{margin:0 0 6px}
+.experiment-lab-card>.muted{font-size:.84rem;margin:0 0 10px}
+.experiment-lab-card label{display:grid;gap:5px;margin:10px 0;font-size:.88rem}
+.experiment-lab-card textarea{display:block;width:100%;max-width:100%;min-height:180px;box-sizing:border-box;resize:vertical;font: .82rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+#experiment-lab-prompt{min-height:310px}
+#experiment-lab-workflow{min-height:380px}
+.experiment-lab-workflow-card{grid-column:1/-1}
+#experiment-lab-workflow-status{display:block;min-height:1.4em;margin-top:8px;color:var(--muted,#65758a)}
+#experiment-lab-workflow-status[data-state="valid"]{color:var(--success,#287a52)}
+#experiment-lab-workflow-status[data-state="invalid"]{color:var(--danger,#b43d3d)}
+.experiment-lab-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border,#dce3ec)}
+.branch-lane-heading .branch-experiment-edit{font-size:.72rem;padding:4px 8px;white-space:nowrap}
+.branch-lane-heading{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+html[data-theme="dark"] .experiment-lab-card{background:#172333;border-color:#40536b}
+html[data-theme="dark"] .experiment-lab-card textarea,html[data-theme="dark"] .experiment-lab-card input,html[data-theme="dark"] .experiment-lab-card select{background:#101a27;color:#e6eef8;border-color:#40536b}
+@media(max-width:760px){.experiment-lab-grid{grid-template-columns:minmax(0,1fr)}.experiment-lab-workflow-card{grid-column:auto}.experiment-lab-actions{justify-content:stretch}.experiment-lab-actions .button{flex:1 1 100%}}
+
+.experiment-lab-workflow-toolbar{display:flex;justify-content:flex-end;margin:6px 0}

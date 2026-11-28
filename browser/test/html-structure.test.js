@@ -62,6 +62,21 @@ test("aborted variants expose a visible non-selectable marker", () => {
   assert.ok(styles.includes(".branch-time-dot.is-empty"));
 });
 
+test("branch creation opens an isolated, editable experiment laboratory", () => {
+  for (const id of ["experiment-lab-dialog","experiment-lab-name","experiment-lab-prompt","experiment-lab-workflow","experiment-lab-scoring-mode","experiment-lab-endpoint","experiment-lab-model","experiment-lab-run","experiment-lab-save"]) assert.ok(html.includes('id="'+id+'"'));
+  assert.ok(app.includes("openBranchExperimentDialog(sourceTurn,null)"));
+  assert.ok(app.includes("openBranchExperimentDialog(null,branch)"));
+  assert.ok(app.includes("Modifier l’expérience"));
+  assert.ok(app.includes("createConfigurationSnapshot({name,parentId"));
+  assert.ok(app.includes("experimentWorkflowForScoringMode(workflow,requestedScoringMode)"));
+  assert.ok(app.includes('scoringMode==="none"'));
+  assert.ok(app.includes('scoringMode==="user"'));
+  assert.ok(app.includes('scoringMode==="assistant"'));
+  assert.ok(app.includes("validateWorkflow(workflow)"));
+  assert.ok(styles.includes(".experiment-lab-dialog"));
+  assert.ok(styles.includes(".experiment-lab-workflow-card"));
+});
+
 test("selected branch label remains readable in dark mode", () => {
   assert.ok(styles.includes('html[data-theme="dark"] .branch-lane-choice.is-active{background:#29496c;color:#fff'));
 });
