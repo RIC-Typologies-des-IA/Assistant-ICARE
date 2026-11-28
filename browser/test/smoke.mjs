@@ -383,6 +383,9 @@ try{
   assert.equal(await page.locator(".experiment-comparison-run-card .experiment-comparison-dialogue section").count(),4,"chaque panneau doit contenir le message utilisateur et la réponse");
   assert.equal(await page.locator(".experiment-comparison-run-card .experiment-comparison-radar svg").count(),2,"chaque exécution comparée doit avoir son propre radar");
   assert.equal(await page.locator(".experiment-comparison-run-card .experiment-comparison-radar [data-radar-series]").count(),4,"les deux radars doivent présenter les séries utilisateur et ICARE indépendamment");
+  const comparisonCaptions=await page.locator(".comparison-radar-caption").allTextContents();
+  assert.ok(comparisonCaptions.some(text=>text.includes("message utilisateur non scoré")&&text.includes("réponse ICARE non scorée")),"la comparaison doit signaler une exécution sans scoring");
+  assert.ok(comparisonCaptions.some(text=>!text.includes("message utilisateur non scoré")&&text.includes("réponse ICARE non scorée")),"la comparaison doit distinguer le scoring utilisateur seul du scoring complet");
   await page.locator("#experiment-comparison-close").click();
   const scoringTrace=await page.locator(".message.assistant .trace-button").last().count();assert.equal(scoringTrace,1,"la réponse doit conserver sa séquence de communication");
   for (const [level,title] of [[1,"Niveau 1"],[2,"Niveau 2"],[3,"Votre avis"],[4,"Auto-évaluation"],[5,"Niveau 5"],[6,"Niveau 6"]]) {
