@@ -397,6 +397,16 @@ try{
   const chatSystem=chatPayloads.at(-1)?.messages?.find(message=>message.role==="system")?.content||"";
   assert.match(chatSystem,/ÉVALUATION AUTOMATIQUE ICARE/,"le LLM doit être informé du scoring applicatif automatique");
   assert.match(chatSystem,/évalue le message utilisateur avant la génération/,"le LLM doit comprendre que le scoring utilisateur intervient avant la génération et que le score est transmis au modèle");
+  await page.locator("#messages .message.user > .conversation-variant-create").first().click();
+  await page.locator("#experiment-lab-dialog").waitFor({state:"visible"});
+  await page.locator("#experiment-lab-name").fill("Brouillon sans exécution");
+  await page.locator("#experiment-lab-save").click();
+  await page.locator("#experiment-lab-dialog").waitFor({state:"hidden"});
+  await page.waitForFunction(()=>document.querySelector("#conversation-branch-select").options.length===4);
+  assert.equal(await page.locator("#conversation-branch-tree .branch-time-dot.is-empty").count(),1,"une branche brouillon sans exécution doit être matérialisée par un marqueur vide");
+  assert.equal(await page.locator("#conversation-branch-tree .branch-time-dot.is-empty").evaluate(el=>el.tagName.toLowerCase()),"span","le marqueur d’une branche vide ne doit pas être sélectionnable");
+  assert.equal(await page.locator("#experiment-compare-left option").count(),2,"un brouillon ne doit pas être compté comme une exécution");
+  assert.ok(await page.locator("#conversation-branch-tree .branch-experiment-edit").count()>=3,"toutes les branches doivent rester modifiables depuis l’arbre");
   await page.reload();
   await page.waitForFunction(()=>document.querySelectorAll(".message.assistant .icare-score-line").length>=2);
   assert.equal(await page.locator(".message.assistant .icare-score-user").first().textContent(),"Votre message · I 91 % · C 72 % · A 84 % · R 63 % · E 58 %","le score utilisateur doit être reconstruit depuis IndexedDB après rechargement");
