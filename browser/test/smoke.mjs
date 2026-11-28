@@ -290,7 +290,6 @@ try{
   assert.equal(await page.locator("#experiment-lab-workflow").isVisible(),false,"le JSON doit être secondaire à l’ouverture");
   await page.locator("#experiment-lab-workflow-json-toggle").click();
   assert.equal(await page.locator("#experiment-lab-workflow").isVisible(),true,"le JSON reste accessible à la demande");
-  await page.locator("#experiment-lab-workflow-json-toggle").click();
   await page.locator("#experiment-lab-scoring-mode").selectOption("none");
   await page.locator("#experiment-lab-model").fill("experiment-model");
   await page.locator("#experiment-lab-temperature").fill("0.7");
