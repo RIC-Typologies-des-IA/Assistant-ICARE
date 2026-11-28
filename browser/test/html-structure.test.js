@@ -91,10 +91,18 @@ test("selected branch label remains readable in dark mode", () => {
 test("experimental workflow snapshot and graph distinguish user input, model data and aggregated scoring", () => {
   assert.ok(app.includes('delete request.max_tokens'), "clearing max_tokens must clear the saved override");
   assert.ok(workflowEngine.includes('input:"userMessage",include:["score-user"]'), "the LLM must consume the same external message and user-score context");
-  assert.ok(workflowEngine.includes('include:["score-user","score-assistant"]'), "the final output must gather both scoring results");
+  assert.ok(workflowEngine.includes('input:"model",include:["score-user","score-assistant"]'), "the final output must gather both scoring results");
   assert.ok(styles.includes(".workflow-graph-edge-context"), "context edge styling belongs to the stylesheet");
   assert.ok(workflowEditor.includes('workflow-graph-edge-"+kind'), "the editor builds edge classes dynamically");
   assert.ok(workflowEditor.includes("workflow-graph-input-source"));
   assert.ok(workflowEditor.includes("for(const included of step.include||[])"));
   assert.ok(app.includes("let nextState=createExperimentState(state.experimentState)"), "editing must persist a staged state before replacing the live state");
+});
+
+test("workflow graph deduplicates edge types and styles the user input in dark mode",()=>{
+  assert.ok(workflowEditor.includes("connectedPairs=new Set()"));
+  assert.ok(workflowEditor.includes('sourceId==="userMessage"'));
+  assert.ok(workflowEditor.indexOf('const sourceId=String(step.input')<workflowEditor.lastIndexOf('const targets=Array.isArray(step[key])'));
+  assert.ok(styles.includes('html[data-theme="dark"] .workflow-graph-input-source rect{fill:#172538;stroke:#80a9e0}'));
+  assert.ok(styles.includes('html[data-theme="dark"] .workflow-graph-input-source text{fill:#e6eef8}'));
 });
