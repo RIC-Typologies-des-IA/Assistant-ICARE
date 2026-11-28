@@ -68,7 +68,7 @@ test("branch creation opens an isolated, editable experiment laboratory", () => 
   assert.ok(app.includes("openBranchExperimentDialog(null,branch)"));
   assert.ok(app.includes("Modifier l’expérience"));
   assert.ok(app.includes("createConfigurationSnapshot({name,parentId"));
-  assert.ok(app.includes("experimentWorkflowForScoringMode(workflow,scoringMode)"));
+  assert.ok(app.includes("experimentWorkflowForScoringMode(workflow,requestedScoringMode)"));
   assert.ok(app.includes('scoringMode==="none"'));
   assert.ok(app.includes('scoringMode==="user"'));
   assert.ok(app.includes('scoringMode==="assistant"'));
