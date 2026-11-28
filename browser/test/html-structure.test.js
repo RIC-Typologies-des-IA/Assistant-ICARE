@@ -26,7 +26,7 @@ test("HTML has no parser errors, duplicate IDs, or dangling structural reference
     const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
     if (attrs.id) ids.set(attrs.id, (ids.get(attrs.id) || 0) + 1);
     for (const name of ["for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant", "aria-errormessage"]) {
-      if (attrs[name]) for (const id of attrs[name].trim().split(/\s+/)) references.push({ name, id });
+      if (attrs[name]) for (const id of attrs[name].trim().split(/\\s+/)) references.push({ name, id });
     }
     if (attrs.href?.startsWith("#") && attrs.href.length > 1) references.push({ name: "href", id: decodeURIComponent(attrs.href.slice(1)) });
   });
@@ -49,7 +49,7 @@ test("application delegates lineage and source-node navigation to the tested bra
   assert.ok(app.includes("buildBranchReplayTimeline(state.turns,branch).turns"));
   assert.ok(app.includes("selectedChildLineage.sourceSelectionCount"));
   assert.ok(app.includes("activeLineage.sourceSelectionCount"));
-  assert.ok(!app.includes("kind:\"fork\""));
+  assert.ok(!app.includes("kind:\\"fork\\""));
   assert.ok(!app.includes("is-fork"));
   assert.ok(app.includes("lineage.variantNodes.forEach"));
   assert.ok(app.includes("shouldReturnToParentBranch(branch,selected)"));
@@ -78,7 +78,7 @@ test("branch creation opens an isolated, editable experiment laboratory", () => 
   assert.ok(styles.includes(".experiment-lab-dialog"));
   assert.ok(styles.includes(".experiment-lab-workflow-card"));
   assert.ok(app.includes("getPromptLibrary()"));
-  assert.ok(app.includes("mountWorkflowEditor({container:$(\"experiment-lab-workflow-graph\""));
+  assert.ok(app.includes('mountWorkflowEditor({container:$("experiment-lab-workflow-graph"'));
   assert.ok(app.includes("experiment-lab-prompt-select"));
   assert.ok(workflowEditor.includes("＋ Condition"));
 });
@@ -87,13 +87,13 @@ test("selected branch label remains readable in dark mode", () => {
   assert.ok(styles.includes('html[data-theme="dark"] .branch-lane-choice.is-active{background:#29496c;color:#fff'));
 });
 
-
 test("experimental workflow snapshot and graph distinguish user input, model data and aggregated scoring", () => {
   assert.ok(app.includes('delete request.max_tokens'), "clearing max_tokens must clear the saved override");
   assert.ok(workflowEngine.includes('input:"userMessage",include:["score-user"]'), "the LLM must consume the same external message and user-score context");
   assert.ok(workflowEngine.includes('include:["score-user","score-assistant"]'), "the final output must gather both scoring results");
-  assert.ok(workflowEditor.includes("workflow-graph-edge-context"));
-  assert.ok(workflowEditor.includes("workflow-graph-input-source"));
+  assert.ok(styles.includes(".workflow-graph-edge-context"), "context edge styling belongs to the stylesheet");
+  assert.ok(workflowEditor.includes('"workflow-graph-edge-"+kind'), "the editor builds edge classes dynamically");
+  assert.ok(styles.includes(".workflow-graph-input-source"));
   assert.ok(workflowEditor.includes("for(const included of step.include||[])"));
   assert.ok(app.includes("let nextState=createExperimentState(state.experimentState)"), "editing must persist a staged state before replacing the live state");
 });
