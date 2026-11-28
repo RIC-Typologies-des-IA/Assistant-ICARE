@@ -584,7 +584,8 @@ async function scoreHistoricalTurnText(side,text){
  return Object.fromEntries(SCORE_DIMENSIONS.map(code=>[code,Number.isFinite(Number(result.scores?.[code]))?Math.max(0,Math.min(1,Number(result.scores[code]))):0]));
 }
 async function backfillHistoricalScores(){
- const updated=await backfillConversationScores(state.turns,scoreHistoricalTurnText,turn=>put(db,"turns",turn),1);
+ const productionTurns=state.turns.filter(turn=>!turn.experiment);
+ const updated=await backfillConversationScores(productionTurns,scoreHistoricalTurnText,turn=>put(db,"turns",turn),1);
  if(updated.length)console.info("Scoring ICARE historique complété :",updated.length,"tour(s).");
 }
 async function loadWorkspace(){state.workspace=normaliseWorkspace(await get(db,"settings","workspace:"+state.projectId));if(!state.workspace.referenceDocuments.length){state.workspace.referenceDocuments=[{id:"guide-icare",title:"Guide de la démarche ICARE",content:await (await fetch("./guide-icare.md")).text(),createdAt:now()},{id:"ontology-icare",title:"Ontologie ICARE (JSON)",content:JSON.stringify(ontology,null,2),createdAt:now()}];await saveWorkspace();}if(!state.workspace.referenceDocuments.some(document=>document.id==="icare-reference")){state.workspace.referenceDocuments.push({id:"icare-reference",title:"ICARE — Référentiel complet",content:await (await fetch("./icare-referentiel.md")).text(),createdAt:now()});await saveWorkspace();}if(!state.workspace.snapshots.length)captureSnapshot("Initialisation",false);await backfillHistoricalScores();renderWorkspace();}
