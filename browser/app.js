@@ -251,7 +251,7 @@ async function openBranchExperimentDialog(sourceTurn=null,branchToEdit=null){
  $("experiment-lab-workflow-status").textContent="Workflow chargé. Vous pouvez le modifier librement ; sa validation sera vérifiée avant l’enregistrement.";
  branchExperimentDraft={sourceTurn,sourceIndex,contextTurns,parentBranchId,branchToEdit,baseSnapshot,documents,workspaceSnapshot:sourceTurn.workspaceSnapshotBefore||sourceTurn.workspaceSnapshot||snapshotWorkspaceForReplay(state.workspace),projectSnapshot:sourceTurn.projectSnapshot||(()=>{const project=state.projects.find(item=>item.id===state.projectId);return {name:project?.name||"",intention:project?.intention||""};})()};
  $("experiment-lab-mode").textContent=branchToEdit?"Modification d’une branche existante · les exécutions déjà enregistrées restent inchangées.":"Nouvelle expérience · le prompt, le workflow et le scoring seront propres à cette branche.";
- $("experiment-lab-save").textContent=branchToEdit?"Enregistrer les modifications":"Créer une branche vide";
+ $("experiment-lab-save").disabled=false;$("experiment-lab-run").disabled=false;$("experiment-lab-save").textContent=branchToEdit?"Enregistrer les modifications":"Créer une branche vide";
  $("experiment-lab-run").textContent=branchToEdit?"Dupliquer et exécuter":"Créer et exécuter";
  $("experiment-lab-dialog").showModal();
 }
