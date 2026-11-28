@@ -95,5 +95,5 @@ test("experimental workflow snapshot and graph distinguish user input, model dat
   assert.ok(workflowEditor.includes("workflow-graph-edge-context"));
   assert.ok(workflowEditor.includes("workflow-graph-input-source"));
   assert.ok(workflowEditor.includes("for(const included of step.include||[])"));
-  assert.ok(app.includes("const nextState=createExperimentState(state.experimentState)"), "editing must persist a staged state before replacing the live state");
+  assert.ok(app.includes("let nextState=createExperimentState(state.experimentState)"), "editing must persist a staged state before replacing the live state");
 });
