@@ -283,6 +283,10 @@ try{
   await page.locator("#experiment-lab-name").fill("Variante sans scoring");
   await page.locator("#experiment-lab-prompt").fill("Tu es un agent expérimental ICARE. Réponds en une phrase et distingue explicitement les hypothèses.");
   await page.locator("#experiment-lab-scoring-mode").selectOption("none");
+  await page.locator("#experiment-lab-model").fill("experiment-model");
+  await page.locator("#experiment-lab-temperature").fill("0.7");
+  await page.locator("#experiment-lab-top-p").fill("0.85");
+  await page.locator("#experiment-lab-max-tokens").fill("512");
   await page.locator("#experiment-lab-workflow").fill(JSON.stringify({schemaVersion:1,start:"route",steps:[{id:"route",type:"condition",condition:{path:"userMessage",operator:"contains",value:"Bonjour"},onTrue:"prepare-greeting",onFalse:"prepare-default"},{id:"prepare-greeting",type:"transform",operation:"literal",value:"Branche de test : message de bienvenue",next:"model"},{id:"prepare-default",type:"transform",operation:"literal",value:"Branche de test : autre message",next:"model"},{id:"model",type:"model",input:"userMessage",include:["prepare-greeting","prepare-default"],next:"finalize"},{id:"finalize",type:"output",input:"model"}]},null,2));
   await page.locator("#experiment-lab-workflow").dispatchEvent("input");
   assert.match(await page.locator("#experiment-lab-workflow-status").textContent(),/JSON valide/,"le workflow personnalisé doit être validé avant exécution");
@@ -293,6 +297,11 @@ try{
   assert.ok(chatPayloads.some(payload=>payload.messages?.[0]?.content?.includes("agent expérimental ICARE")),"le prompt modifié doit réellement être envoyé au moteur");
   assert.ok(chatPayloads.some(payload=>payload.messages?.[0]?.content?.includes("SCORING ICARE DÉSACTIVÉ")),"le modèle doit être informé de la désactivation du scoring");
   assert.ok(chatPayloads.some(payload=>payload.messages?.[0]?.content?.includes("Branche de test : message de bienvenue")),"la condition et la transformation du workflow doivent être exécutées avant le modèle");
+  const isolatedModelPayload=chatPayloads.find(payload=>payload.messages?.[0]?.content?.includes("agent expérimental ICARE"));
+  assert.equal(isolatedModelPayload?.model,"experiment-model","le modèle choisi dans le laboratoire doit être utilisé par la branche");
+  assert.equal(isolatedModelPayload?.temperature,0.7,"la température expérimentale doit être transmise au moteur");
+  assert.equal(isolatedModelPayload?.top_p,0.85,"top-p doit être transmis au moteur");
+  assert.equal(isolatedModelPayload?.max_tokens,512,"la limite de tokens doit être transmise au moteur");
   assert.equal(await page.evaluate(()=>window.__icareFetchCalls.filter(call=>call.url.endsWith("/v1/systemone")).length),scoringCallsBefore,"une branche sans scoring ne doit appeler aucun endpoint de scoring");
   await page.locator("#conversation-branch-select").selectOption("main");
   await page.waitForFunction(()=>document.querySelectorAll(".conversation-variant-card").length===1);
