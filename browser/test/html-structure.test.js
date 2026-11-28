@@ -98,3 +98,11 @@ test("experimental workflow snapshot and graph distinguish user input, model dat
   assert.ok(workflowEditor.includes("for(const included of step.include||[])"));
   assert.ok(app.includes("let nextState=createExperimentState(state.experimentState)"), "editing must persist a staged state before replacing the live state");
 });
+
+test("workflow graph deduplicates edge types and styles the user input in dark mode",()=>{
+  assert.ok(workflowEditor.includes("connectedPairs=new Set()"));
+  assert.ok(workflowEditor.includes('sourceId==="userMessage"'));
+  assert.ok(workflowEditor.indexOf('const sourceId=String(step.input')<workflowEditor.lastIndexOf('const targets=Array.isArray(step[key])'));
+  assert.ok(styles.includes('html[data-theme="dark"] .workflow-graph-input-source rect{fill:#172538;stroke:#80a9e0}'));
+  assert.ok(styles.includes('html[data-theme="dark"] .workflow-graph-input-source text{fill:#e6eef8}'));
+});
