@@ -405,6 +405,8 @@ try{
   await page.waitForFunction(()=>document.querySelector("#conversation-branch-select").options.length===4);
   assert.equal(await page.locator("#conversation-branch-tree .branch-time-dot.is-empty").count(),1,"une branche brouillon sans exécution doit être matérialisée par un marqueur vide");
   assert.equal(await page.locator("#conversation-branch-tree .branch-time-dot.is-empty").evaluate(el=>el.tagName.toLowerCase()),"span","le marqueur d’une branche vide ne doit pas être sélectionnable");
+  await page.locator("#conversation-branch-select").selectOption("main");
+  assert.ok((await page.locator(".conversation-variant-card").allTextContents()).some(text=>text.includes("Branche préparée · aucune exécution")),"une branche brouillon ne doit pas être présentée comme une réponse en cours");
   assert.equal(await page.locator("#experiment-compare-left option").count(),2,"un brouillon ne doit pas être compté comme une exécution");
   assert.ok(await page.locator("#conversation-branch-tree .branch-experiment-edit").count()>=3,"toutes les branches doivent rester modifiables depuis l’arbre");
   await page.reload();
