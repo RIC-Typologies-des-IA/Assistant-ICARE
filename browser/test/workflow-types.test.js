@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateWorkflow, workflowOutputType } from "../workflow-engine.js";
+import { validateWorkflow, workflowOutputType, DEFAULT_WORKFLOW } from "../workflow-engine.js";
 
 const step=(id,type,input)=>({id,type,input});
 test("existing default workflow is valid under typed dataflow rules",()=>{
@@ -11,6 +11,7 @@ test("existing default workflow is valid under typed dataflow rules",()=>{
   step("finish","output","model")
  ]};
  assert.equal(validateWorkflow(workflow),true);
+ assert.equal(workflow.steps.at(-1).input,"score-assistant");
 });
 test("rejects a document result wired directly into scoring",()=>{
  const workflow={schemaVersion:1,start:"document",steps:[
@@ -46,4 +47,15 @@ test("allows a document tool result to enrich the LLM but not scoring",()=>{
   step("score","score","docs")
  ]};
  assert.throws(()=>validateWorkflow(invalid),/Connexion incompatible.*ToolResult/);
+});
+
+test("default workflow sends the user message to the LLM and assistant scoring to the final output",()=>{
+ const byId=new Map(DEFAULT_WORKFLOW.steps.map(item=>[item.id,item]));
+ assert.equal(validateWorkflow(DEFAULT_WORKFLOW),true);
+ assert.equal(byId.get("score-user").input,"userMessage");
+ assert.equal(byId.get("model").input,"userMessage");
+ assert.deepEqual(byId.get("model").include,["score-user"]);
+ assert.equal(byId.get("score-assistant").input,"model");
+ assert.equal(byId.get("finalize").input,"score-assistant");
+ assert.equal(byId.get("finalize").include,undefined);
 });
