@@ -1568,3 +1568,10 @@ html[data-theme="dark"] .experiment-lab-card textarea,html[data-theme="dark"] .e
 /* Variante : bibliothèque de prompts et workflow graphique partagé avec le Laboratoire. */
 .experiment-lab-card #experiment-lab-prompt-select{width:100%;min-width:0}.experiment-lab-inline-status{display:block;min-height:1.2em;color:var(--muted,#65758a);font-size:.78rem}.experiment-lab-workflow-graph{min-height:320px;max-height:62vh;overflow:auto}.experiment-lab-workflow-graph[hidden]{display:none!important}#experiment-lab-workflow[hidden]{display:none!important}.experiment-lab-workflow-card .workflow-graph-canvas{min-height:420px}.experiment-lab-workflow-card .workflow-graph-editor{min-width:0}.experiment-lab-workflow-toolbar{justify-content:space-between;gap:8px;flex-wrap:wrap}.workflow-graph-edge-branch{stroke-dasharray:6 4;stroke-width:3}
 @media(max-width:760px){.experiment-lab-workflow-graph{max-height:55vh}.experiment-lab-workflow-card .workflow-graph-canvas{min-height:390px}}
+
+/* Workflow : distinguer flux de données, contexte agrégé et ordre d'exécution. */
+.workflow-graph-edge-data{stroke:var(--accent,#258da5);stroke-width:2.5;fill:none;}
+.workflow-graph-edge-context{stroke:#8b6fc0;stroke-width:2;stroke-dasharray:6 4;fill:none;}
+.workflow-graph-edge-control{stroke:currentColor;stroke-width:1.5;stroke-dasharray:3 5;opacity:.42;fill:none;}
+.workflow-graph-input-source rect{fill:var(--panel,#eef5fb);stroke:var(--accent,#258da5);stroke-width:2;}
+.workflow-graph-input-source text{fill:currentColor;font-size:12px;font-weight:600;}
