@@ -85,3 +85,14 @@ test("branch creation opens an isolated, editable experiment laboratory", () => 
 test("selected branch label remains readable in dark mode", () => {
   assert.ok(styles.includes('html[data-theme="dark"] .branch-lane-choice.is-active{background:#29496c;color:#fff'));
 });
+
+
+test("experimental workflow snapshot and graph distinguish user input, model data and aggregated scoring", () => {
+  assert.ok(app.includes('delete request.max_tokens'), "clearing max_tokens must clear the saved override");
+  assert.ok(app.includes('input:"userMessage",include:["score-user"]'), "the LLM must consume the same external message and user-score context");
+  assert.ok(app.includes('include:["score-user","score-assistant"]'), "the final output must gather both scoring results");
+  assert.ok(workflowEditor.includes("workflow-graph-edge-context"));
+  assert.ok(workflowEditor.includes("workflow-graph-input-source"));
+  assert.ok(workflowEditor.includes("for(const included of step.include||[])"));
+  assert.ok(app.includes("const nextState=createExperimentState(state.experimentState)"), "editing must persist a staged state before replacing the live state");
+});
