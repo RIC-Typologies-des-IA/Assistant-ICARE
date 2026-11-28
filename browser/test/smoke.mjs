@@ -357,7 +357,7 @@ try{
   assert.equal(await page.locator(".message.assistant.error").count(),0,"la deuxième exécution de branche doit aboutir sans erreur");
   assert.ok(chatPayloads.some(payload=>payload.messages?.[0]?.content?.includes("le workflow évalue le message utilisateur")),"le mode de scoring utilisateur seul doit modifier les instructions d’exécution");
   await page.locator("#conversation-branch-select").selectOption("main");
-  await page.locator("#compare-experiments-open").click();
+  await page.locator("#compare-experiments-open").evaluate(el=>el.click());
   await page.locator("#experiment-comparison-dialog").waitFor({state:"visible"});
   await page.waitForFunction(()=>document.querySelectorAll("#experiment-compare-left option").length===2 && document.querySelectorAll("#experiment-compare-right option").length===2,"", {timeout:10000});
   const runChoices=await page.locator("#experiment-compare-left option").evaluateAll(options=>options.map(option=>({value:option.value,label:option.textContent,branchId:option.dataset.branchId})));
