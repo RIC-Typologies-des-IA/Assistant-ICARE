@@ -1575,3 +1575,7 @@ html[data-theme="dark"] .experiment-lab-card textarea,html[data-theme="dark"] .e
 .workflow-graph-edge-control{stroke:currentColor;stroke-width:1.5;stroke-dasharray:3 5;opacity:.42;fill:none;}
 .workflow-graph-input-source rect{fill:var(--panel,#eef5fb);stroke:var(--accent,#258da5);stroke-width:2;}
 .workflow-graph-input-source text{fill:currentColor;font-size:12px;font-weight:600;}
+
+/* Contraste du bloc d’entrée utilisateur dans le graphe en thème sombre. */
+html[data-theme="dark"] .workflow-graph-input-source rect{fill:#172538;stroke:#80a9e0}
+html[data-theme="dark"] .workflow-graph-input-source text{fill:#e6eef8}
