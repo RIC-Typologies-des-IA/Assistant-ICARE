@@ -281,7 +281,16 @@ try{
   await page.locator("#experiment-lab-dialog").waitFor({state:"visible"});
   assert.match(await page.locator("#experiment-lab-mode").textContent(),/Nouvelle expérience/,"la création d’une variante doit ouvrir le laboratoire dédié");
   await page.locator("#experiment-lab-name").fill("Variante sans scoring");
+  await page.locator("#experiment-lab-prompt-select").waitFor({state:"visible"});
+  assert.ok(await page.locator("#experiment-lab-prompt-select option").count()>=4,"les prompts prédéfinis du Laboratoire doivent être proposés");
+  await page.locator("#experiment-lab-prompt-select").selectOption("standard");
+  assert.ok((await page.locator("#experiment-lab-prompt").inputValue()).length>100,"la sélection charge le contenu du prompt prédéfini");
   await page.locator("#experiment-lab-prompt").fill("Tu es un agent expérimental ICARE. Réponds en une phrase et distingue explicitement les hypothèses.");
+  assert.equal(await page.locator("#experiment-lab-workflow-graph").isVisible(),true,"le workflow doit s’ouvrir en vue graphique");
+  assert.equal(await page.locator("#experiment-lab-workflow").isVisible(),false,"le JSON doit être secondaire à l’ouverture");
+  await page.locator("#experiment-lab-workflow-json-toggle").click();
+  assert.equal(await page.locator("#experiment-lab-workflow").isVisible(),true,"le JSON reste accessible à la demande");
+  await page.locator("#experiment-lab-workflow-json-toggle").click();
   await page.locator("#experiment-lab-scoring-mode").selectOption("none");
   await page.locator("#experiment-lab-model").fill("experiment-model");
   await page.locator("#experiment-lab-temperature").fill("0.7");
