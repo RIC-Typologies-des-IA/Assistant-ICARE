@@ -12,7 +12,7 @@
     {
       "id": "model",
       "type": "model",
-      "input": "score-user",
+      "input": "userMessage",
       "include": [
         "score-user"
       ],
@@ -28,7 +28,11 @@
     {
       "id": "finish",
       "type": "output",
-      "input": "score-assistant"
+      "input": "model",
+      "include": [
+        "score-user",
+        "score-assistant"
+      ]
     }
   ]
 }
