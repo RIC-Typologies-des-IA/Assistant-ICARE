@@ -662,7 +662,7 @@ function renderScoringRadar(turnCount=state.turns.length){
    const points=order.map((code,i)=>{const value=Math.max(0,Math.min(1,Number(values?.[code])||0));return (cx+Math.cos(angles[i])*r*value)+","+(cy+Math.sin(angles[i])*r*value);}).join(" ");
    seriesPoints[id]=points;
    const polygon=make("polygon",{points,fill:filled?color:"none","fill-opacity":filled?".58":"0",stroke:color,"stroke-width":filled?2.8:3,"stroke-linejoin":"round","stroke-linecap":"round"});
-   polygon.id=svgId+"-"+id;polygon.dataset.radarSeries=id;polygon.style.display=visibility[id]?"":"none";svg.append(polygon);
+   polygon.id=svgId+"-"+id;polygon.dataset.radarSeries=id;const hasValues=id==="radar-user-latest"?scores.hasUserLatest:id==="radar-assistant-latest"?scores.hasAssistantLatest:id==="radar-user-average"?scores.hasUserAverage:scores.hasAssistantAverage;polygon.style.display=visibility[id]&&hasValues?"":"none";svg.append(polygon);
   }
   // Hachures limitées à l’intersection géométrique des deux moyennes cumulées.
   if(kind==="average"){
@@ -681,7 +681,7 @@ function renderScoringRadar(turnCount=state.turns.length){
  };
  draw("radar-latest","latest");draw("radar-accumulation","average");
  const latestCount=$("radar-latest-count"),averageCount=$("radar-accumulation-count");
- if(latestCount)latestCount.textContent=turns.length?"Dernier échange affiché":"Aucun échange à cette étape";
+ if(latestCount)latestCount.textContent=!turns.length?"Aucun échange à cette étape":scores.hasUserLatest||scores.hasAssistantLatest?"Dernier échange affiché":"Scoring désactivé pour cet échange";
  if(averageCount)averageCount.textContent=scores.observations+" échange(s) pris en compte";
  for(const [id,visible] of Object.entries(visibility)){const control=document.querySelector('.radar-legend button[data-radar-series="'+id+'"]');if(control){control.setAttribute("aria-pressed",String(visible));control.classList.toggle("is-hidden",!visible);}}
 }
