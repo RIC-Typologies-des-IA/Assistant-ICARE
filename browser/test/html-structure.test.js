@@ -7,6 +7,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 const branchNavigation = await readFile(new URL("../branch-navigation.js", import.meta.url), "utf8");
+const workflowEditor = await readFile(new URL("../workflow-editor.js", import.meta.url), "utf8");
 
 function walk(node, visit) {
   visit(node);
@@ -78,7 +79,7 @@ test("branch creation opens an isolated, editable experiment laboratory", () => 
   assert.ok(app.includes("getPromptLibrary()"));
   assert.ok(app.includes("mountWorkflowEditor({container:$(\"experiment-lab-workflow-graph\""));
   assert.ok(app.includes("experiment-lab-prompt-select"));
-  assert.ok((await readFile(new URL("../workflow-editor.js", import.meta.url), "utf8")).includes("＋ Condition"));
+  assert.ok(workflowEditor.includes("＋ Condition"));
 });
 
 test("selected branch label remains readable in dark mode", () => {
