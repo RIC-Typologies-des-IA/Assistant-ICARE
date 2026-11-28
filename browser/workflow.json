@@ -12,7 +12,7 @@
     {
       "id": "model",
       "type": "model",
-      "input": "userMessage",
+      "input": "score-user",
       "include": [
         "score-user"
       ],
