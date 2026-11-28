@@ -430,6 +430,10 @@ try{
   await page.waitForFunction(async()=>{const request=indexedDB.open("icare-browser");return await new Promise(resolve=>{request.onerror=()=>resolve(false);request.onsuccess=()=>{const db=request.result,tx=db.transaction("turns","readonly"),read=tx.objectStore("turns").getAll();read.onsuccess=()=>{const found=read.result.some(turn=>turn.user==="Bonjour ICARE"&&turn.assistant.startsWith("Réponse locale de test."));db.close();resolve(found);};read.onerror=()=>{db.close();resolve(false);};};});});
   const persistedTurns=await page.evaluate(readPersistedTurns);
   assert.ok(persistedTurns.some(turn=>turn.user==="Bonjour ICARE"&&turn.assistant.startsWith("Réponse locale de test.")&&turn.userScores?.I===.91&&turn.assistantScores?.I===.91),"les scores utilisateur et ICAR doivent être persistés séparément dans IndexedDB : "+JSON.stringify(persistedTurns));
+   const unscoredExperiment=persistedTurns.find(turn=>turn.experiment?.configurationSnapshot?.parameters?.scoring?.mode==="none");
+   assert.ok(unscoredExperiment&&!unscoredExperiment.userScores&&!unscoredExperiment.assistantScores,"le chargement ne doit pas recalculer les scores d’une branche volontairement non scorée");
+   const userOnlyExperiment=persistedTurns.find(turn=>turn.experiment?.configurationSnapshot?.parameters?.scoring?.mode==="user");
+   assert.ok(userOnlyExperiment?.userScores&&!userOnlyExperiment?.assistantScores,"le backfill ne doit pas ajouter un score assistant désactivé dans cette expérience");
   await page.locator(".message.assistant .trace-button").last().click();
   await page.locator("#trace-panel").waitFor({state:"visible"});
   assert.equal(await page.locator("#trace-panel").evaluate(el=>el.tagName.toLowerCase()),"section","la séquence doit être intégrée à la page et non modale");
