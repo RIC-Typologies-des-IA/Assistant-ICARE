@@ -13,9 +13,6 @@
       "id": "model",
       "type": "model",
       "input": "userMessage",
-      "include": [
-        "score-user"
-      ],
       "next": "score-assistant"
     },
     {
