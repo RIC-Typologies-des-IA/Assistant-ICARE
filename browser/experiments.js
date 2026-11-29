@@ -12,5 +12,26 @@ export function remapExperimentState(state,turnIdMap){
 export function createConfigurationSnapshot({id:configurationId,name="Configuration expérimentale",parentId=null,profileId=null,documents={},workflow=null,model=null,parameters={}}={}){return {id:configurationId||id(),name,parentId,profileId,createdAt:new Date().toISOString(),documents:clone(documents),workflow:clone(workflow),model:clone(model),parameters:clone(parameters)};}
 export function createConversationBranch(state,{name="Expérience",parentBranchId=null,sourceTurnId=null,sourceIndex=null,configuration,configurationSnapshot=null,contextTurns=[],workspaceSnapshot=null,projectSnapshot=null,initialMessage=null}={}){if(!configuration&&!configurationSnapshot)throw Error("Une configuration expérimentale est obligatoire.");const next=createExperimentState(state),snapshot=clone(configurationSnapshot||configuration);if(!snapshot?.id)throw Error("Instantané de configuration invalide.");const branch={id:id(),name,parentBranchId:parentBranchId||"main",sourceTurnId,sourceIndex,configurationId:snapshot.id,configurationSnapshot:snapshot,contextTurnIds:clone((contextTurns||[]).map(turn=>turn.id).filter(Boolean)),workspaceSnapshot:clone(workspaceSnapshot),projectSnapshot:clone(projectSnapshot),initialMessage,createdAt:new Date().toISOString(),turnIds:[]};next.branches.push(branch);next.activeBranchId=branch.id;return {state:next,branch};}
 export function recordExperimentRun(state,{branchId,configurationId=null,sourceTurnId=null,userMessage,assistantMessage,trace,workflowTrace=[],model=null,parameters={},scores=null,workspaceSnapshotAfter=null}={}){const next=createExperimentState(state),branch=next.branches.find(item=>item.id===branchId);if(!branch)throw Error("Branche expérimentale introuvable.");const run={id:id(),branchId,configurationId:configurationId||branch.configurationId,sourceTurnId,userMessage:String(userMessage||""),assistantMessage:String(assistantMessage||""),trace:clone(trace||[]),workflowTrace:clone(workflowTrace),model:clone(model),parameters:clone(parameters),scores:clone(scores),createdAt:new Date().toISOString()};next.runs.push(run);branch.turnIds.push(run.id);if(workspaceSnapshotAfter)branch.workspaceSnapshot=clone(workspaceSnapshotAfter);return {state:next,run};}
+export function removeExperimentBranchSubtree(state,branchId){
+ const next=createExperimentState(state),root=next.branches.find(branch=>branch.id===branchId);
+ if(!root)throw Error("Branche expérimentale introuvable.");
+ const removed=new Set([branchId]);let changed=true;
+ while(changed){changed=false;for(const branch of next.branches){if(!removed.has(branch.id)&&removed.has(branch.parentBranchId||"main")){removed.add(branch.id);changed=true;}}}
+ const removedRuns=next.runs.filter(run=>removed.has(run.branchId)).map(run=>run.id);
+ next.branches=next.branches.filter(branch=>!removed.has(branch.id));
+ next.runs=next.runs.filter(run=>!removed.has(run.branchId));
+ if(removed.has(next.activeBranchId))next.activeBranchId=removed.has(root.parentBranchId)? "main":(root.parentBranchId||"main");
+ return {state:next,removedBranchIds:[...removed],removedRunIds:removedRuns};
+}
+export function removeExperimentLeafRun(state,branchId,runId){
+ const next=createExperimentState(state),branch=next.branches.find(item=>item.id===branchId);
+ if(!branch)throw Error("Branche expérimentale introuvable.");
+ if(branch.turnIds?.at(-1)!==runId)throw Error("Seul le dernier nœud de la branche peut être supprimé isolément.");
+ if(next.branches.some(item=>item.sourceTurnId===runId))throw Error("Ce nœud est la source d’une autre branche : supprimez d’abord cette branche.");
+ if(!next.runs.some(run=>run.id===runId&&run.branchId===branchId))throw Error("Exécution expérimentale introuvable.");
+ branch.turnIds=branch.turnIds.slice(0,-1);
+ next.runs=next.runs.filter(run=>run.id!==runId);
+ return {state:next,removedRunId:runId};
+}
 export function getExperimentLineage(state,branchId){const next=createExperimentState(state),lineage=[],seen=new Set();let current=next.branches.find(item=>item.id===branchId);while(current){if(seen.has(current.id))throw Error("Cycle détecté dans les branches expérimentales.");seen.add(current.id);lineage.unshift(current);current=next.branches.find(item=>item.id===current.parentBranchId);}return lineage;}
 export function compareExperimentRuns(left,right){if(!left||!right)throw Error("Deux exécutions sont nécessaires.");const delta=side=>Object.fromEntries(["I","C","A","R","E"].map(key=>[key,(Number(right.scores?.[side]?.[key]??right.scores?.[key])||0)-(Number(left.scores?.[side]?.[key]??left.scores?.[key])||0)]));return {sameSource:left.sourceTurnId===right.sourceTurnId,sameMessage:left.userMessage===right.userMessage,assistantChanged:left.assistantMessage!==right.assistantMessage,configurationIds:[left.configurationId||null,right.configurationId||null],scoreDelta:delta("user"),assistantScoreDelta:delta("assistant")};}
