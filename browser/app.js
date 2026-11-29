@@ -233,8 +233,11 @@ async function openBranchExperimentDialog(sourceTurn=null,branchToEdit=null){
   baseSnapshot=selectedBranch?.configurationSnapshot||sourceTurn.experiment?.configurationSnapshot||null;
  }
  const documents=baseSnapshot?JSON.parse(JSON.stringify(baseSnapshot.documents||{})):await icareLaboratory.getSnapshot();
- let workflow=baseSnapshot?.workflow||null;
- try{if(!workflow&&documents.workflow)workflow=JSON.parse(documents.workflow);}catch(error){throw new Error("Configuration du workflow invalide : "+error.message);}
+ // Une nouvelle variante démarre sur le workflow standard canonique : elle ne réimporte pas
+ // un ancien workflow de profil qui pourrait contenir des LLM dupliqués ou une sortie mal reliée.
+ // En revanche, l’édition d’une branche conserve fidèlement son workflow expérimental.
+ let workflow=branchToEdit?(baseSnapshot?.workflow||null):null;
+ try{if(branchToEdit&&!workflow&&documents.workflow)workflow=JSON.parse(documents.workflow);}catch(error){throw new Error("Configuration du workflow invalide : "+error.message);}
  if(!workflow)workflow=JSON.parse(JSON.stringify(DEFAULT_WORKFLOW));
  const target=resolveInferenceTarget("text"),route=baseSnapshot?.parameters?.scoring?.route||gatewayRoutingConfig?.routes?.scoring||"direct",gatewayId=route.startsWith("gateway-")?Number(route.slice(-1)):0,gatewayUrl=baseSnapshot?.parameters?.scoring?.gatewayUrl||gatewayRoutingConfig?.gateways?.find(g=>g.id===gatewayId)?.url||"";
  const scoring=baseSnapshot?.parameters?.scoring||{},inference=baseSnapshot?.parameters?.inference||{};
