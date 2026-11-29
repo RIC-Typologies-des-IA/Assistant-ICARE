@@ -1589,3 +1589,6 @@ html[data-theme="dark"] .workflow-graph-input-source text{fill:#e6eef8}
 .laboratory-actions[hidden]{display:none!important}
 .contributor-session-section{border:1px solid var(--accent);background:var(--surface);}
 #laboratory-contribution-session-status{display:block;margin:.5rem 0;color:var(--muted);}
+
+/* Accès direct et visible à la session contributive */
+.contributor-session-section{margin:0 0 18px;padding:16px 18px;border:2px solid #6d91c4;border-radius:12px;background:#edf4ff;display:grid;gap:10px}.contributor-session-section h3{margin:0;color:#173e70;font-size:16px}.contributor-session-section>p{margin:0}.contributor-session-section .laboratory-actions{display:flex;flex-wrap:wrap;gap:10px}.contributor-session-section #laboratory-contribution-start,.contributor-session-section #laboratory-contribution-share{min-height:44px;padding:12px 18px;font-size:14px}.contributor-session-section #laboratory-contribution-share{background:#176b49}.contributor-session-section small{display:block;font-weight:600;color:#294a70}.contributor-session-section [hidden]{display:none!important}
