@@ -20,14 +20,14 @@ export function removeExperimentBranchSubtree(state,branchId){
  const removedRuns=next.runs.filter(run=>removed.has(run.branchId)).map(run=>run.id);
  next.branches=next.branches.filter(branch=>!removed.has(branch.id));
  next.runs=next.runs.filter(run=>!removed.has(run.branchId));
- if(removed.has(next.activeBranchId))next.activeBranchId=removed.has(root.parentBranchId)? "main":(root.parentBranchId||"main");
+ if(removed.has(next.activeBranchId))next.activeBranchId=root.parentBranchId||"main";
  return {state:next,removedBranchIds:[...removed],removedRunIds:removedRuns};
 }
-export function removeExperimentLeafRun(state,branchId,runId){
+export function removeExperimentLeafRun(state,branchId,runId,sourceTurnId=null){
  const next=createExperimentState(state),branch=next.branches.find(item=>item.id===branchId);
  if(!branch)throw Error("Branche expérimentale introuvable.");
  if(branch.turnIds?.at(-1)!==runId)throw Error("Seul le dernier nœud de la branche peut être supprimé isolément.");
- if(next.branches.some(item=>item.sourceTurnId===runId))throw Error("Ce nœud est la source d’une autre branche : supprimez d’abord cette branche.");
+ if(sourceTurnId&&next.branches.some(item=>item.sourceTurnId===sourceTurnId))throw Error("Ce nœud est la source d’une autre branche : supprimez d’abord cette branche.");
  if(!next.runs.some(run=>run.id===runId&&run.branchId===branchId))throw Error("Exécution expérimentale introuvable.");
  branch.turnIds=branch.turnIds.slice(0,-1);
  next.runs=next.runs.filter(run=>run.id!==runId);
