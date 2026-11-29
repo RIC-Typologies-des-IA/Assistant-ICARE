@@ -366,7 +366,7 @@ async function deleteConversationLeaf(branchId){
  const leaf=own.at(-1);if(!leaf)throw Error("Aucun nœud terminal à supprimer.");
  if((state.experimentState?.branches||[]).some(item=>item.sourceTurnId===leaf.id))throw Error("Ce nœud est la source d’une autre branche. Supprimez d’abord cette branche.");
  let next=createExperimentState(state.experimentState);
- if(branch){const runId=branch.turnIds?.at(-1);if(!runId)throw Error("Aucune exécution associée au dernier nœud.");next=removeExperimentLeafRun(next,branchId,runId).state;}
+ if(branch){const runId=branch.turnIds?.at(-1);if(!runId)throw Error("Aucune exécution associée au dernier nœud.");next=removeExperimentLeafRun(next,branchId,runId,leaf.id).state;}
  if(!window.confirm("Supprimer uniquement le dernier échange de "+(branch?"la branche « "+branch.name+" »":"la conversation originale")+" ? Cette action est irréversible."))return;
  await persistConversationTreeMutation(next,[leaf]);
  state.turns=state.turns.filter(turn=>turn.id!==leaf.id);state.experimentState=next;
