@@ -299,7 +299,6 @@ try{
   const reloadedStandardWorkflow=await page.locator("#experiment-lab-workflow").evaluate(el=>JSON.parse(el.value));
   assert.equal(reloadedStandardWorkflow.steps.filter(step=>step.type==="model").length,1,"recharger le workflow standard ne doit pas ajouter de LLM");
   assert.deepEqual(reloadedStandardWorkflow.steps[3].include,["score-user","score-assistant"],"recharger le workflow standard doit conserver le scoring du message initial et le relier à la sortie");
-  await page.locator("#experiment-lab-workflow-json-toggle").click();
   assert.equal(await page.locator("#experiment-lab-workflow").isVisible(),true,"le JSON reste accessible à la demande");
   await page.locator("#experiment-lab-scoring-mode").selectOption("none");
   await page.locator("#experiment-lab-model").fill("experiment-model");
