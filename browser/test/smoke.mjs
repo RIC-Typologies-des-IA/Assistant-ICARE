@@ -935,11 +935,11 @@ try{
   }
   const branchDelete=page.locator("#conversation-branch-tree .branch-lane:not(.branch-lane-root) .branch-delete").first();
   if(await branchDelete.count()){
-    const branchName=await branchDelete.evaluate(button=>button.closest(".branch-lane").querySelector(".branch-lane-choice").textContent);
+    const branchId=await branchDelete.evaluate(button=>button.closest(".branch-lane").dataset.branchId);
     await branchDelete.click();
     await page.waitForTimeout(80);
     assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("sous-branches")),"la suppression d'une branche doit annoncer la suppression de son sous-arbre");
-    assert.equal(await page.locator("#conversation-branch-tree .branch-lane").filter({has:page.locator(".branch-lane-choice", {hasText:branchName})}).count(),0,"la branche supprimée doit disparaître de l'arbre");
+    assert.equal(await page.locator("#conversation-branch-tree .branch-lane").evaluateAll((lanes,id)=>lanes.filter(lane=>lane.dataset.branchId===id).length,branchId),0,"la branche supprimée doit disparaître de l’arbre");
   }
 
   console.log("Browser smoke test passed: independent audio/text routing, local and shared/distinct gateways, HTTPS validation, persistence, projects, import/export, timeline, Markdown, themes and layout.");
