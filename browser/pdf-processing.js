@@ -4,6 +4,27 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.mjs", impo
 const OCR_LANG = "fra";
 const MIN_NATIVE_TEXT = 35;
 const OCR_SCALE = 1.65;
+let ocrEnginePromise = null;
+
+async function loadOcrEngine() {
+  if (globalThis.Tesseract?.createWorker) return globalThis.Tesseract;
+  if (!ocrEnginePromise) {
+    ocrEnginePromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = new URL("./vendor/tesseract.min.js", import.meta.url).href;
+      script.async = true;
+      script.onload = () => globalThis.Tesseract?.createWorker
+        ? resolve(globalThis.Tesseract)
+        : reject(new Error("Le moteur OCR n’a pas pu être initialisé."));
+      script.onerror = () => {
+        ocrEnginePromise = null;
+        reject(new Error("Impossible de charger le moteur OCR local."));
+      };
+      document.head.append(script);
+    });
+  }
+  return ocrEnginePromise;
+}
 
 function normalisePageText(items) {
   return items.map(item => item?.str || "").filter(Boolean).join(" ").replace(/[ \t]+/g, " ").trim();
@@ -24,8 +45,8 @@ export async function extractPdfText(buffer, { onProgress = () => {}, ocr = true
       if (text.length < MIN_NATIVE_TEXT && ocr) {
         if (!worker) {
           const factory = createOcrWorker || (async () => {
-            if (!globalThis.Tesseract?.createWorker) throw new Error("Le moteur OCR n’est pas chargé. Rechargez l’application ou vérifiez les ressources locales.");
-            return globalThis.Tesseract.createWorker(OCR_LANG, 1, {
+            const engine = await loadOcrEngine();
+            return engine.createWorker(OCR_LANG, 1, {
               workerPath: new URL("./vendor/tesseract-worker.min.js", import.meta.url).href,
               corePath: new URL("./vendor/tesseract-core/", import.meta.url).href,
               langPath: new URL("./vendor/tessdata/", import.meta.url).href,
