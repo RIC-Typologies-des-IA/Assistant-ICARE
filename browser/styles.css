@@ -1592,3 +1592,30 @@ html[data-theme="dark"] .workflow-graph-input-source text{fill:#e6eef8}
 
 /* Accès direct et visible à la session contributive */
 .contributor-session-section{margin:0 0 18px;padding:16px 18px;border:2px solid #6d91c4;border-radius:12px;background:#edf4ff;display:grid;gap:10px}.contributor-session-section h3{margin:0;color:#173e70;font-size:16px}.contributor-session-section>p{margin:0}.contributor-session-section .laboratory-actions{display:flex;flex-wrap:wrap;gap:10px}.contributor-session-section #laboratory-contribution-start,.contributor-session-section #laboratory-contribution-share{min-height:44px;padding:12px 18px;font-size:14px}.contributor-session-section #laboratory-contribution-share{background:#176b49}.contributor-session-section small{display:block;font-weight:600;color:#294a70}.contributor-session-section [hidden]{display:none!important}
+
+
+/* Session contributive : surfaces et textes adaptés au thème sombre. */
+html[data-theme="dark"] .contributor-session-section {
+  background: #1b2c42 !important;
+  border-color: #719bd0 !important;
+  color: #e8eef8 !important;
+}
+html[data-theme="dark"] .contributor-session-section h3 {
+  color: #e8eef8 !important;
+}
+html[data-theme="dark"] .contributor-session-section small {
+  color: #c2d5ee !important;
+}
+html[data-theme="dark"] #laboratory-contribution-session-status {
+  color: #b7c7dc !important;
+}
+html[data-theme="dark"] .contributor-session-section #laboratory-contribution-start {
+  background: #344b68 !important;
+  color: #f2f6fc !important;
+  border: 1px solid #6f89aa;
+}
+html[data-theme="dark"] .contributor-session-section #laboratory-contribution-share {
+  background: #176b49 !important;
+  color: #ffffff !important;
+  border: 1px solid #58a987;
+}
