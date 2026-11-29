@@ -8,23 +8,23 @@ export async function sha256Text(value){const bytes=new TextEncoder().encode(Str
 const textTokens=value=>String(value).match(/\\s+|[\\p{L}\\p{N}_]+|[^\\s\\p{L}\\p{N}_]/gu)||[];
 export function buildTextOperations(base,draft,resourceKey="resource",sessionId="session"){
  const original=String(base),proposed=String(draft),a=textTokens(original),b=textTokens(proposed),n=a.length,m=b.length;let edits=[];
- const pushEdit=(start,deleted,inserted)=>{if(deleted||inserted)edits.push({start,deleteLength:deleted,insertText:inserted});};
+ const pushEdit=(start,deleted,inserted)=>{if(deleted||inserted)edits.push({start,deleteText:deleted,insertText:inserted});};
  if(n*m<=4000000){
   const dp=Array.from({length:n+1},()=>new Uint32Array(m+1));
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
-  let i=0,j=0,offset=0,editStart=null,deleted=0,inserted="";
-  const flush=()=>{if(editStart!==null)pushEdit(editStart,deleted,inserted);editStart=null;deleted=0;inserted="";};
+  let i=0,j=0,offset=0,editStart=null,deleted="",inserted="";
+  const flush=()=>{if(editStart!==null)pushEdit(editStart,deleted,inserted);editStart=null;deleted="";inserted="";};
   while(i<n||j<m){
    if(i<n&&j<m&&a[i]===b[j]){flush();offset+=a[i].length;i++;j++;continue;}
    if(editStart===null)editStart=offset;
    if(j<m&&(i===n||dp[i][j+1]>=dp[i+1][j]))inserted+=b[j++];
-   else if(i<n){deleted+=a[i].length;offset+=a[i].length;i++;}
+   else if(i<n){deleted+=a[i];offset+=a[i].length;i++;}
   }
   flush();
  }else{
   let i=0,j=0;while(i<n&&j<m&&a[i]===b[j]){i++;j++;}
   let ai=n-1,bj=m-1;while(ai>=i&&bj>=j&&a[ai]===b[bj]){ai--;bj--;}
-  const start=a.slice(0,i).join("").length,deleted=a.slice(i,ai+1).join("").length,inserted=b.slice(j,bj+1).join("");
+  const start=a.slice(0,i).join("").length,deleted=a.slice(i,ai+1).join(""),inserted=b.slice(j,bj+1).join("");
   pushEdit(start,deleted,inserted);
  }
  return edits.map((edit,index)=>({id:sessionId+":"+resourceKey+":range:"+index,type:"replace-range",...edit}));
@@ -34,7 +34,7 @@ export async function applyRgaOperations(base,expectedBaseHash,operations,resour
  const list=operations||[];
  if(list.every(op=>op.type==="replace-range")){
   const ordered=[...list].sort((a,b)=>b.start-a.start);let previousStart=String(base).length+1,result=String(base);
-  for(const op of ordered){const start=Number(op.start),length=Number(op.deleteLength);if(!Number.isInteger(start)||!Number.isInteger(length)||start<0||length<0||start+length>String(base).length||start+length>previousStart)throw Error("Opération de plage invalide ou chevauchante.");result=result.slice(0,start)+String(op.insertText||"")+result.slice(start+length);previousStart=start;}
+  for(const op of ordered){const start=Number(op.start),deleted=String(op.deleteText||"");if(!Number.isInteger(start)||start<0||start+deleted.length>String(base).length||start+deleted.length>previousStart||result.slice(start,start+deleted.length)!==deleted)throw Error("Opération de plage invalide, périmée ou chevauchante.");result=result.slice(0,start)+String(op.insertText||"")+result.slice(start+deleted.length);previousStart=start;}
   return result;
  }
  const nodes=new Map(),root="$root";let parent=root;for(let i=0;i<String(base).length;i++){const id=resourceKey+":char:"+i;nodes.set(id,{id,parent,value:String(base)[i],deleted:false,kind:"base"});parent=id;}
