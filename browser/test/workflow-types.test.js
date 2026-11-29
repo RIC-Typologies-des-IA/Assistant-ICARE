@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validateWorkflow, workflowOutputType, DEFAULT_WORKFLOW } from "../workflow-engine.js";
+import { setScoreContextInWorkflow } from "../workflow-editor.js";
 
 const step=(id,type,input)=>({id,type,input});
 test("existing default workflow is valid under typed dataflow rules",()=>{
@@ -69,3 +70,5 @@ test("standard workflow is consistent with the bundled workflow file",async()=>{
  assert.equal(file.steps.filter(step=>step.type==="model").length,1);
  assert.deepEqual(file.steps.find(step=>step.id==="finalize").include,["score-user","score-assistant"]);
 });
+
+test("user score remains calculated but can be excluded from model context",()=>{const workflow=structuredClone(DEFAULT_WORKFLOW);const model=workflow.steps.find(step=>step.type==="model");assert.equal(model.input,"userMessage");assert.equal((model.include||[]).includes("score-user"),false);setScoreContextInWorkflow(workflow,"score-user",true);assert.equal(model.include.includes("score-user"),true);setScoreContextInWorkflow(workflow,"score-user",false);assert.equal(model.include,undefined);assert.equal(model.input,"userMessage");assert.equal(workflow.steps.some(step=>step.id==="score-user"&&step.enabled!==false),true);assert.equal(workflow.steps.find(step=>step.id==="score-user").next,"model");});
