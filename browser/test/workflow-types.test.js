@@ -61,3 +61,11 @@ test("default workflow sends the user message to the LLM and assistant scoring t
 });
 
 test("experimental workflow can explicitly inject user scoring into the LLM context",()=>{const experimental=structuredClone(DEFAULT_WORKFLOW);experimental.steps.find(item=>item.id==="model").include=["score-user"];assert.equal(validateWorkflow(experimental),true);assert.deepEqual(experimental.steps.find(item=>item.id==="model").include,["score-user"]);});
+
+test("standard workflow is consistent with the bundled workflow file",async()=>{
+ const fs=await import("node:fs/promises"),path=await import("node:path"),url=await import("node:url");
+ const file=JSON.parse(await fs.readFile(new URL("../workflow.json",import.meta.url),"utf8"));
+ assert.deepEqual(file,DEFAULT_WORKFLOW,"le fichier chargé par le laboratoire doit être identique au workflow standard réinitialisé");
+ assert.equal(file.steps.filter(step=>step.type==="model").length,1);
+ assert.deepEqual(file.steps.find(step=>step.id==="finalize").include,["score-user","score-assistant"]);
+});
