@@ -11,7 +11,7 @@ import { initGatewayConfiguration } from "./gateway-config.js";
 import { scoreIcareMultilabel, listLemonadeScoringModels } from "./scoring.js";
 import { createLaboratory } from "./laboratory.js";
 import { mountWorkflowEditor } from "./workflow-editor.js";
-import { createExperimentState, createConfigurationSnapshot, createConversationBranch, recordExperimentRun, compareExperimentRuns, experimentStorageKey, remapExperimentState } from "./experiments.js";
+import { createExperimentState, createConfigurationSnapshot, createConversationBranch, recordExperimentRun, compareExperimentRuns, experimentStorageKey, remapExperimentState, removeExperimentBranchSubtree, removeExperimentLeafRun } from "./experiments.js";
 import { executeWorkflow, DEFAULT_WORKFLOW, validateWorkflow, collectIncludedWorkflowContext } from "./workflow-engine.js";
 import { buildBranchReplayTimeline, shouldReturnToParentBranch, shouldResumeBranchOnForward } from "./branch-navigation.js";
 import { calculateScoreRadar, calculateExecutionRadar, SCORE_DIMENSIONS, backfillConversationScores } from "./scoring-radar.js";
@@ -309,7 +309,7 @@ async function saveBranchExperiment({run=false,duplicate=false}={}){
  if(run)await send(draft.sourceTurn.user,{branch,configurationSnapshot:snapshot,sourceTurnId:draft.sourceTurn.id,sourceTraceIndex:null,contextTurns:draft.contextTurns,workspaceSnapshot:draft.workspaceSnapshot,projectSnapshot:draft.projectSnapshot});
 }
 
-function renderConversation(turnCount=state.turns.length){const all=visibleConversationTurns(),requested=Number(turnCount),count=Number.isFinite(requested)?Math.max(0,Math.min(all.length,requested)):all.length,turns=all.slice(0,count);$("messages").replaceChildren();if(!turns.length){bubble("assistant","Bienvenue dans votre espace ICARE. Vos données restent dans ce navigateur. Décrivez le système que vous souhaitez explorer.",false,false);return;}for(const t of turns){const user=bubble("user",t.user);const variantButton=document.createElement("button");variantButton.type="button";variantButton.className="button secondary conversation-variant-create";variantButton.textContent="Créer une variante";variantButton.addEventListener("click",async()=>{try{await createConversationVariant(t,variantButton);}catch(error){alert("Création de la variante impossible : "+error.message);variantButton.disabled=false;variantButton.textContent="Créer une variante";}});user.append(variantButton);const answer=bubble("assistant",t.assistant,false,false);if(t.trace)attachTraceButton(answer,t.trace,t.id);if(t.userScores||t.scores||t.assistantScores||t.scoringError)appendScoreLines(answer,t.userScores??t.scores,t.assistantScores,t.userScoringError??t.scoringError,t.assistantScoringError??t.scoringError);if(!state.activeBranchId||state.activeBranchId==="main")appendConversationVariants(answer,t);}}
+function renderConversation(turnCount=state.turns.length){const all=visibleConversationTurns(),requested=Number(turnCount),count=Number.isFinite(requested)?Math.max(0,Math.min(all.length,requested)):all.length,turns=all.slice(0,count);$("messages").replaceChildren();if(!turns.length){bubble("assistant","Bienvenue dans votre espace ICARE. Vos données restent dans ce navigateur. Décrivez le système que vous souhaitez explorer.",false,false);requestAnimationFrame(syncBranchTreeToScroll);return;}for(const [index,t] of turns.entries()){const user=bubble("user",t.user);user.dataset.turnId=t.id;user.dataset.conversationIndex=String(index+1);const variantButton=document.createElement("button");variantButton.type="button";variantButton.className="button secondary conversation-variant-create";variantButton.textContent="Créer une variante";variantButton.addEventListener("click",async()=>{try{await createConversationVariant(t,variantButton);}catch(error){alert("Création de la variante impossible : "+error.message);variantButton.disabled=false;variantButton.textContent="Créer une variante";}});user.append(variantButton);const answer=bubble("assistant",t.assistant,false,false);answer.dataset.turnId=t.id;answer.dataset.conversationIndex=String(index+1);if(t.trace)attachTraceButton(answer,t.trace,t.id);if(t.userScores||t.scores||t.assistantScores||t.scoringError)appendScoreLines(answer,t.userScores??t.scores,t.assistantScores,t.userScoringError??t.scoringError,t.assistantScoringError??t.scoringError);if(!state.activeBranchId||state.activeBranchId==="main")appendConversationVariants(answer,t);}requestAnimationFrame(syncBranchTreeToScroll);}
 const experimentStoreKey=()=>experimentStorageKey(state.projectId);
 async function loadTurns(){state.turns=(await getAll(db,"turns")).filter(t=>t.projectId===state.projectId).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));state.experimentState=createExperimentState(await get(db,"settings",experimentStoreKey())||{});state.activeBranchId="main";state.replayPreferredBranchId=null;state.selectedExperimentConfigurationId=null;replaySnapshotIndex=null;replayMainTurnCount=null;replayBranchTurnCount=null;renderExperimentBranches();renderConversation(state.turns.length);renderScoringRadar();renderProjectTimeline();renderActiveConfigurationStatus();}
 function renderExperimentBranches(){
@@ -332,6 +332,47 @@ function activateBranchExplorerNode(branchId,{focus=true,turnCount=null}={}){
  renderExperimentBranches();renderConversation(visibleCount??undefined);renderScoringRadar(visibleCount??undefined);renderProjectTimeline();renderActiveConfigurationStatus();persistProjectNavigation();
  if(focus)$("conversation-branch-tree")?.focus({preventScroll:true});
 }
+function syncBranchTreeToScroll(){
+ const panel=$("messages"),tree=$("conversation-branch-tree");if(!panel||!tree)return;
+ const rect=panel.getBoundingClientRect(),visible=[...panel.querySelectorAll(".message[data-conversation-index]")].map(node=>({node,rect:node.getBoundingClientRect()})).filter(item=>item.rect.bottom>rect.top+8&&item.rect.top<rect.bottom-8);
+ if(!visible.length)return;
+ const current=visible.reduce((best,item)=>Math.abs(item.rect.top-rect.top)<Math.abs(best.rect.top-rect.top)?item:best);
+ const count=Number(current.node.dataset.conversationIndex),active=state.activeBranchId||"main",branch=state.experimentState?.branches?.find(item=>item.id===active);
+ let laneId="main",selection=count,cursor=branch;
+ while(cursor){const lineage=buildBranchReplayTimeline(state.turns,cursor);if(count>lineage.sourceSelectionCount){laneId=cursor.id;break;}cursor=state.experimentState?.branches?.find(item=>item.id===cursor.parentBranchId)||null;}
+ for(const dot of tree.querySelectorAll(".branch-time-dot:not(.is-empty)")){
+  const selected=dot.dataset.branchId===laneId&&Number(dot.dataset.selectionCount)===selection;
+  dot.classList.toggle("is-current",selected);
+  if(dot.tagName==="BUTTON")dot.setAttribute("aria-current",String(selected));
+ }
+}
+async function persistConversationTreeMutation(nextExperimentState,removedTurns){
+ const tx=db.transaction(["turns","settings"],"readwrite"),turnStore=tx.objectStore("turns");
+ for(const turn of removedTurns)turnStore.delete(turn.id);
+ tx.objectStore("settings").put({id:experimentStoreKey(),...nextExperimentState});
+ await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||new Error("La suppression a été interrompue."));tx.onerror=()=>reject(tx.error||new Error("Échec de l’enregistrement de l’arbre."));});
+}
+async function deleteConversationBranch(branch){
+ const result=removeExperimentBranchSubtree(state.experimentState,branch.id),ids=new Set(result.removedBranchIds),removedTurns=state.turns.filter(turn=>ids.has(turn.experiment?.branchId));
+ if(!window.confirm("Supprimer la branche « "+branch.name+" » et toutes ses sous-branches ?\\n\\n"+removedTurns.length+" échange(s) expérimental(aux) seront supprimés. Cette action est irréversible."))return;
+ await persistConversationTreeMutation(result.state,removedTurns);
+ state.experimentState=result.state;state.turns=state.turns.filter(turn=>!ids.has(turn.experiment?.branchId));
+ if(ids.has(state.activeBranchId)){state.activeBranchId=branch.parentBranchId||"main";replayBranchTurnCount=null;state.replayPreferredBranchId=null;}
+ renderExperimentBranches();renderConversation();renderScoringRadar();renderProjectTimeline();renderActiveConfigurationStatus();persistProjectNavigation();
+}
+async function deleteConversationLeaf(branchId){
+ const branch=branchId==="main"?null:state.experimentState?.branches?.find(item=>item.id===branchId);
+ const own=branch?state.turns.filter(turn=>turn.experiment?.branchId===branchId):state.turns.filter(turn=>!turn.experiment?.branchId);
+ const leaf=own.at(-1);if(!leaf)throw Error("Aucun nœud terminal à supprimer.");
+ if((state.experimentState?.branches||[]).some(item=>item.sourceTurnId===leaf.id))throw Error("Ce nœud est la source d’une autre branche. Supprimez d’abord cette branche.");
+ let next=createExperimentState(state.experimentState);
+ if(branch){const runId=branch.turnIds?.at(-1);if(!runId)throw Error("Aucune exécution associée au dernier nœud.");next=removeExperimentLeafRun(next,branchId,runId,leaf.id).state;}
+ if(!window.confirm("Supprimer uniquement le dernier échange de "+(branch?"la branche « "+branch.name+" »":"la conversation originale")+" ? Cette action est irréversible."))return;
+ await persistConversationTreeMutation(next,[leaf]);
+ state.turns=state.turns.filter(turn=>turn.id!==leaf.id);state.experimentState=next;
+ if(branch&&state.activeBranchId===branchId)replayBranchTurnCount=null;
+ renderExperimentBranches();renderConversation();renderScoringRadar();renderProjectTimeline();renderActiveConfigurationStatus();persistProjectNavigation();
+}
 function renderBranchExplorer(){
  const tree=$("conversation-branch-tree");if(!tree)return;tree.tabIndex=0;
  const branches=state.experimentState?.branches||[],active=state.activeBranchId||"main";
@@ -339,8 +380,8 @@ function renderBranchExplorer(){
  tree.replaceChildren();tree.setAttribute("aria-label","Arbre temporel des conversations. Les échanges hérités sont représentés une seule fois sur leur branche d'origine.");
  const canonical=state.turns.filter(turn=>!turn.experiment?.branchId);
  const maxColumns=Math.max(1,canonical.length,...branches.map(branch=>Number(branch.sourceIndex??branch.contextTurnIds?.length??0)+1+Math.max(1,state.turns.filter(turn=>turn.experiment?.branchId===branch.id).length)));
- const makeDot=(parent,{label,branchId="main",position=1,selectPosition=position,activeDot=false})=>{
-  const dot=document.createElement("button");dot.type="button";dot.className="branch-time-dot"+(activeDot?" is-current":"");dot.style.gridColumn=String(position);dot.title=label;dot.setAttribute("aria-label",label);dot.dataset.branchId=branchId;
+ const makeDot=(parent,{label,branchId="main",position=1,selectPosition=position,selectionCount=position,activeDot=false})=>{
+  const dot=document.createElement("button");dot.type="button";dot.className="branch-time-dot"+(activeDot?" is-current":"");dot.style.gridColumn=String(position);dot.title=label;dot.setAttribute("aria-label",label);dot.dataset.branchId=branchId;dot.dataset.selectionCount=String(selectionCount);
   dot.addEventListener("click",()=>{
    const activeBranch=branches.find(item=>item.id===active),activeParent=(activeBranch?.parentBranchId||"main")===branchId,activeLineage=activeParent?buildBranchReplayTimeline(state.turns,activeBranch):null;
    if(activeLineage&&position===activeLineage.sourceSelectionCount){showBranchHistory(activeLineage.sourceSelectionCount);tree.focus({preventScroll:true});return;}
@@ -353,16 +394,16 @@ function renderBranchExplorer(){
   const forkColumn=root?1:lineage.sourcePosition,selectedChild=branches.find(item=>item.id===active&&(item.parentBranchId||"main")===id),selectedChildLineage=selectedChild?buildBranchReplayTimeline(state.turns,selectedChild):null;
   const lane=document.createElement("section");lane.className="branch-lane"+(root?" branch-lane-root":"")+(id===active?" is-active":"");lane.dataset.branchId=id;lane.setAttribute("role","treeitem");lane.setAttribute("aria-selected",String(id===active));lane.setAttribute("aria-level",String(depth));
   const heading=document.createElement("div");heading.className="branch-lane-heading";
-  const choice=document.createElement("button");choice.type="button";choice.className="branch-lane-choice"+(id===active?" is-active":"");choice.dataset.branchId=id;choice.textContent=root?"Conversation originale":branch.name;choice.setAttribute("aria-current",String(id===active));choice.title=root?"Conversation de référence":(branch.configurationSnapshot?.name||"Configuration de la variante");choice.addEventListener("click",()=>activateBranchExplorerNode(id));heading.append(choice);if(!root){const edit=document.createElement("button");edit.type="button";edit.className="button secondary branch-experiment-edit";edit.textContent="Modifier l’expérience";edit.title="Modifier le prompt, le scoring et le workflow de cette branche";edit.addEventListener("click",async event=>{event.stopPropagation();try{await openBranchExperimentDialog(null,branch);}catch(error){alert("Impossible d’ouvrir le laboratoire : "+error.message);}});heading.append(edit);}
+  const choice=document.createElement("button");choice.type="button";choice.className="branch-lane-choice"+(id===active?" is-active":"");choice.dataset.branchId=id;choice.textContent=root?"Conversation originale":branch.name;choice.setAttribute("aria-current",String(id===active));choice.title=root?"Conversation de référence":(branch.configurationSnapshot?.name||"Configuration de la variante");choice.addEventListener("click",()=>activateBranchExplorerNode(id));heading.append(choice);if(!root){const edit=document.createElement("button");edit.type="button";edit.className="button secondary branch-experiment-edit";edit.textContent="Modifier l’expérience";edit.title="Modifier le prompt, le scoring et le workflow de cette branche";edit.addEventListener("click",async event=>{event.stopPropagation();try{await openBranchExperimentDialog(null,branch);}catch(error){alert("Impossible d’ouvrir le laboratoire : "+error.message);}});heading.append(edit);const remove=document.createElement("button");remove.type="button";remove.className="button secondary branch-delete";remove.textContent="Supprimer la branche";remove.title="Supprimer cette branche et toutes ses sous-branches";remove.addEventListener("click",event=>{event.stopPropagation();deleteConversationBranch(branch).catch(error=>alert("Suppression impossible : "+error.message));});heading.append(remove);}
   const info=document.createElement("div");info.className="branch-lane-info";
   if(!root){const source=branch.initialMessage||state.turns.find(turn=>turn.id===branch.sourceTurnId)?.user||"";const contextText=String(source).replace(/\s+/g," ").trim();const snippet=document.createElement("span");snippet.className="branch-lane-prompt";snippet.textContent=contextText||"Message de départ non renseigné";snippet.title=contextText;info.append(snippet);const config=document.createElement("a");config.className="branch-lane-config";config.href="#experiment-configuration-select";config.textContent=branch.configurationSnapshot?.name||"Configuration non précisée";config.addEventListener("click",event=>{event.preventDefault();state.selectedExperimentConfigurationId=branch.configurationSnapshot?.id||null;renderActiveConfigurationStatus();$("experiment-configuration-select")?.focus();});info.append(config);}
   else{const ref=document.createElement("span");ref.className="branch-lane-prompt";ref.textContent="Conversation de référence";info.append(ref);}
-  heading.append(info);lane.append(heading);
+  heading.append(info);const leafTurns=root?canonical:own,leafTurn=leafTurns.at(-1),leafIsAnchored=leafTurn&&(branches.some(item=>item.sourceTurnId===leafTurn.id));if(leafTurn&&!leafIsAnchored){const removeLeaf=document.createElement("button");removeLeaf.type="button";removeLeaf.className="button secondary branch-leaf-delete";removeLeaf.textContent="Supprimer la feuille";removeLeaf.title="Supprimer uniquement le dernier échange de cette branche";removeLeaf.addEventListener("click",event=>{event.stopPropagation();deleteConversationLeaf(id).catch(error=>alert("Suppression impossible : "+error.message));});heading.append(removeLeaf);}lane.append(heading);
   const track=document.createElement("div");track.className="branch-lane-track"+(root?"":" is-branch-track");track.style.setProperty("--timeline-columns",String(maxColumns));track.style.setProperty("--fork-column",String(forkColumn));
   const line=document.createElement("span");line.className="branch-time-line";line.setAttribute("aria-hidden","true");track.append(line);
   if(root){const mainVisibleCount=replaySnapshotIndex===null?(replayMainTurnCount??canonical.length):Math.min(canonical.length,Number(state.workspace?.snapshots?.[replaySnapshotIndex]?.turns)||0);own.forEach((turn,index)=>{const sourceSelected=selectedChildLineage?.sourceSelectionCount===index+1&&(replayBranchTurnCount===selectedChildLineage.sourceSelectionCount||(replayBranchTurnCount===null&&!selectedChildLineage.ownTurns.length));makeDot(track,{label:"Échange "+(index+1)+(turn.createdAt?" · "+new Date(turn.createdAt).toLocaleString("fr-FR"):""),branchId:"main",position:index+1,activeDot:(active==="main"&&index===mainVisibleCount-1)||sourceSelected});});}
   else{
-   lineage.variantNodes.forEach(({turn,position,selectionCount},index)=>{const sourceSelected=selectedChildLineage?.sourceSelectionCount===position&&(replayBranchTurnCount===selectedChildLineage.sourceSelectionCount||(replayBranchTurnCount===null&&!selectedChildLineage.ownTurns.length));makeDot(track,{label:"Échange de la variante "+(index+1)+(turn.createdAt?" · "+new Date(turn.createdAt).toLocaleString("fr-FR"):""),branchId:id,position,selectPosition:selectionCount,activeDot:(active===id&&(replayBranchTurnCount===selectionCount||(replayBranchTurnCount===null&&index===lineage.variantNodes.length-1)))||sourceSelected});});
+   lineage.variantNodes.forEach(({turn,position,selectionCount},index)=>{const sourceSelected=selectedChildLineage?.sourceSelectionCount===position&&(replayBranchTurnCount===selectedChildLineage.sourceSelectionCount||(replayBranchTurnCount===null&&!selectedChildLineage.ownTurns.length));makeDot(track,{label:"Échange de la variante "+(index+1)+(turn.createdAt?" · "+new Date(turn.createdAt).toLocaleString("fr-FR"):""),branchId:id,position,selectPosition:selectionCount,selectionCount,activeDot:(active===id&&(replayBranchTurnCount===selectionCount||(replayBranchTurnCount===null&&index===lineage.variantNodes.length-1)))||sourceSelected});});
    if(lineage.emptyMarker){const empty=document.createElement("span");empty.className="branch-time-dot is-empty";empty.style.gridColumn=String(lineage.emptyMarker.position);empty.textContent="×";empty.setAttribute("role","img");empty.setAttribute("aria-label",lineage.emptyMarker.label);empty.title=lineage.emptyMarker.label;track.append(empty);}
   }
   lane.append(track);parent.append(lane);
@@ -712,6 +753,7 @@ const RADAR_VISIBILITY_KEY="icare-radar-series-visibility-v1";
 const RADAR_SERIES_IDS=["radar-user-latest","radar-user-average","radar-assistant-latest","radar-assistant-average"];
 function loadRadarVisibility(){let saved={};try{saved=JSON.parse(localStorage.getItem(RADAR_VISIBILITY_KEY)||"{}")||{};}catch{}return Object.fromEntries(RADAR_SERIES_IDS.map(id=>[id,saved[id]!==false]));}
 document.querySelector(".radar-legend")?.addEventListener("click",event=>{const control=event.target.closest("[data-radar-series]");if(!control)return;const id=control.dataset.radarSeries;if(!RADAR_SERIES_IDS.includes(id))return;const visibility=loadRadarVisibility();visibility[id]=!visibility[id];try{localStorage.setItem(RADAR_VISIBILITY_KEY,JSON.stringify(visibility));}catch{}renderScoringRadar();});
+$("messages")?.addEventListener("scroll",syncBranchTreeToScroll,{passive:true});
 $("conversation-branch-tree")?.addEventListener("keydown",event=>{
  if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key))return;
  if(event.target.closest("a"))return;

@@ -914,6 +914,34 @@ try{
   // Les validations HTTPS et la persistance des profils sont couvertes ci-dessus.
   await page.locator("#settings-dialog").evaluate(dialog=>{if(dialog.open)dialog.close();});
 
+  // Le défilement du dialogue doit déplacer le repère actif dans l'arbre.
+  const scrollPanel=page.locator("#messages");
+  const hasScrollableHistory=await scrollPanel.evaluate(el=>el.scrollHeight>el.clientHeight+10);
+  if(hasScrollableHistory){
+    await scrollPanel.evaluate(el=>{el.scrollTop=0;el.dispatchEvent(new Event("scroll"));});
+    await page.waitForTimeout(80);
+    const topNode=await page.locator("#conversation-branch-tree .branch-time-dot.is-current").first().getAttribute("aria-label");
+    await scrollPanel.evaluate(el=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event("scroll"));});
+    await page.waitForTimeout(80);
+    const bottomNode=await page.locator("#conversation-branch-tree .branch-time-dot.is-current").first().getAttribute("aria-label");
+    assert.notEqual(topNode,bottomNode,"le repère de l'arbre doit suivre le défilement du dialogue");
+  }
+  // Une feuille peut être retirée seule ; la suppression d'une branche retire ensuite son sous-arbre.
+  const leafControl=page.locator("#conversation-branch-tree .branch-lane:not(.branch-lane-root) .branch-leaf-delete").first();
+  if(await leafControl.count()){
+    await leafControl.click();
+    await page.waitForTimeout(80);
+    assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("dernier échange")),"la suppression isolée d'une feuille doit être confirmée");
+  }
+  const branchDelete=page.locator("#conversation-branch-tree .branch-lane:not(.branch-lane-root) .branch-delete").first();
+  if(await branchDelete.count()){
+    const branchId=await branchDelete.evaluate(button=>button.closest(".branch-lane").dataset.branchId);
+    await branchDelete.click();
+    await page.waitForTimeout(80);
+    assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("sous-branches")),"la suppression d'une branche doit annoncer la suppression de son sous-arbre");
+    assert.equal(await page.locator("#conversation-branch-tree .branch-lane").evaluateAll((lanes,id)=>lanes.filter(lane=>lane.dataset.branchId===id).length,branchId),0,"la branche supprimée doit disparaître de l’arbre");
+  }
+
   console.log("Browser smoke test passed: independent audio/text routing, local and shared/distinct gateways, HTTPS validation, persistence, projects, import/export, timeline, Markdown, themes and layout.");
 
 }finally{

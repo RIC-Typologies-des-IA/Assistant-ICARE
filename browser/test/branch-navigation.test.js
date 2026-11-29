@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildBranchReplayTimeline, shouldReturnToParentBranch, shouldResumeBranchOnForward } from "../branch-navigation.js";
+import { removeExperimentBranchSubtree, removeExperimentLeafRun } from "../experiments.js";
 
 const turn = (id, branchId = null) => ({ id, experiment: branchId ? { branchId } : null });
 const fixture = () => {
@@ -62,4 +63,31 @@ test("forward replay resumes the remembered branch exactly when it reaches the s
   for (let count = 0; count <= 2; count++) assert.equal(shouldResumeBranchOnForward(branch, count), false);
   assert.equal(shouldResumeBranchOnForward(branch, 3), true);
   assert.equal(shouldResumeBranchOnForward(branch, 4), true);
+});
+
+test("removing a branch removes its complete descendant subtree and runs",()=>{
+ const state={branches:[
+  {id:"parent",parentBranchId:"main",turnIds:["run-1"]},
+  {id:"child",parentBranchId:"parent",turnIds:["run-2"]},
+  {id:"sibling",parentBranchId:"main",turnIds:["run-3"]}
+ ],runs:[
+  {id:"run-1",branchId:"parent"},{id:"run-2",branchId:"child"},{id:"run-3",branchId:"sibling"}
+ ],activeBranchId:"child"};
+ const result=removeExperimentBranchSubtree(state,"parent");
+ assert.deepEqual(result.removedBranchIds,["parent","child"]);
+ assert.deepEqual(result.removedRunIds,["run-1","run-2"]);
+ assert.deepEqual(result.state.branches.map(branch=>branch.id),["sibling"]);
+ assert.deepEqual(result.state.runs.map(run=>run.id),["run-3"]);
+ assert.equal(result.state.activeBranchId,"main");
+});
+test("only the terminal run of a branch can be removed as an isolated leaf",()=>{
+ const state={branches:[{id:"branch",parentBranchId:"main",turnIds:["run-1","run-2"]}],runs:[{id:"run-1",branchId:"branch"},{id:"run-2",branchId:"branch"}]};
+ assert.throws(()=>removeExperimentLeafRun(state,"branch","run-1"),/dernier nœud/);
+ const result=removeExperimentLeafRun(state,"branch","run-2");
+ assert.deepEqual(result.state.branches[0].turnIds,["run-1"]);
+ assert.deepEqual(result.state.runs.map(run=>run.id),["run-1"]);
+});
+test("a run used as a child branch source cannot be deleted independently",()=>{
+ const state={branches:[{id:"parent",parentBranchId:"main",turnIds:["run-1"]},{id:"child",parentBranchId:"parent",sourceTurnId:"run-1",turnIds:[]}],runs:[{id:"run-1",branchId:"parent"}]};
+ assert.throws(()=>removeExperimentLeafRun(state,"parent","run-1","run-1"),/source/);
 });
