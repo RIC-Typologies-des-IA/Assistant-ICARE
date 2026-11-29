@@ -288,7 +288,17 @@ try{
   await page.locator("#experiment-lab-prompt").fill("Tu es un agent expérimental ICARE. Réponds en une phrase et distingue explicitement les hypothèses.");
   assert.equal(await page.locator("#experiment-lab-workflow-graph").isVisible(),true,"le workflow doit s’ouvrir en vue graphique");
   assert.equal(await page.locator("#experiment-lab-workflow").isVisible(),false,"le JSON doit être secondaire à l’ouverture");
+  const variantStandardWorkflow=await page.locator("#experiment-lab-workflow").evaluate(el=>JSON.parse(el.value));
+  assert.equal(variantStandardWorkflow.steps.filter(step=>step.type==="model").length,1,"une nouvelle variante doit démarrer avec un seul nœud LLM");
+  assert.deepEqual(variantStandardWorkflow.steps.map(step=>step.id),["score-user","model","score-assistant","finalize"],"la variante doit démarrer avec la chaîne standard sans étape LLM supplémentaire");
+  assert.equal(variantStandardWorkflow.steps[0].next,"model","le scoring du message initial doit alimenter le chemin d’exécution");
+  assert.equal(variantStandardWorkflow.steps[2].next,"finalize","le scoring de la réponse doit être chaîné vers la sortie");
+  assert.deepEqual(variantStandardWorkflow.steps[3].include,["score-user","score-assistant"],"la sortie doit conserver les deux rapports de scoring");
   await page.locator("#experiment-lab-workflow-json-toggle").click();
+  await page.locator("#experiment-lab-workflow-reset").click();
+  const reloadedStandardWorkflow=await page.locator("#experiment-lab-workflow").evaluate(el=>JSON.parse(el.value));
+  assert.equal(reloadedStandardWorkflow.steps.filter(step=>step.type==="model").length,1,"recharger le workflow standard ne doit pas ajouter de LLM");
+  assert.deepEqual(reloadedStandardWorkflow.steps[3].include,["score-user","score-assistant"],"recharger le workflow standard doit conserver le scoring du message initial et le relier à la sortie");
   assert.equal(await page.locator("#experiment-lab-workflow").isVisible(),true,"le JSON reste accessible à la demande");
   await page.locator("#experiment-lab-scoring-mode").selectOption("none");
   await page.locator("#experiment-lab-model").fill("experiment-model");
