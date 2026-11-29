@@ -89,5 +89,5 @@ test("only the terminal run of a branch can be removed as an isolated leaf",()=>
 });
 test("a run used as a child branch source cannot be deleted independently",()=>{
  const state={branches:[{id:"parent",parentBranchId:"main",turnIds:["run-1"]},{id:"child",parentBranchId:"parent",sourceTurnId:"run-1",turnIds:[]}],runs:[{id:"run-1",branchId:"parent"}]};
- assert.throws(()=>removeExperimentLeafRun(state,"parent","run-1","source-turn-1"),/source/);
+ assert.throws(()=>removeExperimentLeafRun(state,"parent","run-1","run-1"),/source/);
 });
