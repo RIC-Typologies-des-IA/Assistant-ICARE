@@ -330,7 +330,7 @@ function activateBranchExplorerNode(branchId,{focus=true,turnCount=null}={}){
   replayMainTurnCount=visibleCount;replaySnapshotIndex=null;replayBranchTurnCount=null;
  }
  renderExperimentBranches();renderConversation(visibleCount??undefined);renderScoringRadar(visibleCount??undefined);renderProjectTimeline();renderActiveConfigurationStatus();persistProjectNavigation();
- if(focus$("conversation-branch-tree")?.focus({preventScroll:true});
+ if(focus)$("conversation-branch-tree")?.focus({preventScroll:true});
 }
 function renderBranchExplorer(){
  const tree=$("conversation-branch-tree");if(!tree)return;tree.tabIndex=0;
