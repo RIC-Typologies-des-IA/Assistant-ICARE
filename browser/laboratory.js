@@ -3,7 +3,7 @@ import { createTextAnchor, resolveTextAnchor, describeTextAnchor } from "./text-
 
 function highlightCommentAnchor(container,anchor,commentId){
  const raw=typeof anchor==="string"?anchor:String(anchor?.quote||"");if(!raw)return false;
- const quote=raw.replace(/[*_\x60~]/g,"").trim();if(!quote)return false;
+ const quote=raw.replace(/[*_#\x60~]/g,"").trim();if(!quote)return false;
  const walker=document.createTreeWalker(container,NodeFilter.SHOW_TEXT),nodes=[];let text="",node;
  while((node=walker.nextNode())){nodes.push({node,start:text.length,end:text.length+node.nodeValue.length});text+=node.nodeValue;}
  const at=text.indexOf(quote);if(at<0)return false;const finish=at+quote.length;
