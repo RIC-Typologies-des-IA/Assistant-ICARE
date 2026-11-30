@@ -84,6 +84,13 @@ try{
   assert.match(await page.locator("#laboratory-comments").textContent(),/Commentaire temporaire en lecture seule/,"un commentaire doit pouvoir être ajouté sans modifier la version commune");
   await page.locator('#laboratory-comments [aria-label^="Supprimer le commentaire : Commentaire temporaire en lecture seule"]').click();
   await page.waitForFunction(()=>document.querySelector("#laboratory-comments-count")?.textContent==="0");
+  await page.getByRole("button",{name:"Workflow d’exécution ICARE"}).click();
+  assert.equal(await page.locator("#laboratory-workflow-graph-toggle").isVisible(),true,"l’accès à la vue graphique du workflow doit rester disponible en mode commun");
+  await page.locator("#laboratory-workflow-graph-toggle").click();
+  assert.equal(await page.locator("#laboratory-workflow-graph").isVisible(),true,"la vue graphique du workflow doit être affichée");
+  assert.equal(await page.locator("#laboratory-editor").isVisible(),false,"l’éditeur texte ne doit pas remplacer la vue graphique");
+  assert.ok(await page.locator("#laboratory-workflow-graph .workflow-graph-node").count()>0,"les étapes du workflow doivent être visualisées graphiquement");
+  assert.equal(await page.locator("#laboratory-mode-label").textContent(),"PERSONNALISATION LOCALE — active","l’ouverture de l’éditeur graphique doit activer le mode de personnalisation avant toute édition");
   await page.getByRole("button",{name:"Prompt système actif"}).click();
   assert.equal(await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row strong").filter({hasText:"[ICARE]"}).count(),3,"les trois prompts ICARE doivent être intégrés à la bibliothèque unique, indépendamment des prompts personnels");
   assert.equal(await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row strong").filter({hasText:"[ICARE] Standard"}).count(),1,"le prompt fourni par ICARE doit être identifié dans la bibliothèque");
