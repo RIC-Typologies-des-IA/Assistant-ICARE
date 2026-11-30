@@ -27,11 +27,12 @@ function createTextPdf(text){
 const server=createServer(async(req,res)=>{try{let pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);if(pathname==="/")pathname="/index.html";const file=resolve(root,"."+pathname);if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}const body=await readFile(file);res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream"}).end(body);}catch{res.writeHead(404).end("Not found");}});
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const address=server.address(),url="http://127.0.0.1:"+address.port+"/";
-let browser,chatPayloads=[];
+let browser,chatPayloads=[],pageErrors=[];
 try{
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext({serviceWorkers:"block"});
   const page=await context.newPage();
+  page.on("pageerror",error=>pageErrors.push(error.message));
   const clickBackdrop=async selector=>page.locator(selector).evaluate(el=>el.dispatchEvent(new MouseEvent("click",{bubbles:true})));
   const nativeDialogs=[];
   page.on("dialog",dialog=>{nativeDialogs.push(dialog.type);dialog.accept();});
@@ -94,8 +95,9 @@ try{
   assert.equal(await page.locator("#laboratory-comment-anchor-selection").isDisabled(),false,"la sélection doit activer le commentaire contextuel");
   await page.locator("#laboratory-comment-anchor-selection").click();
   await page.locator("#laboratory-comment").fill("Commentaire ancré de smoke test");
+  assert.equal(await page.locator("#laboratory-add-comment").isDisabled(),false,"l’ajout d’un commentaire doit être actif en mode laboratoire");
   await page.locator("#laboratory-add-comment").click();
-  assert.equal(await page.locator("#laboratory-comments-count").textContent(),"1","le commentaire ancré doit être conservé dans le panneau latéral");
+  assert.equal(await page.locator("#laboratory-comments-count").textContent(),"1","le commentaire ancré doit être conservé dans le panneau latéral; erreurs navigateur : "+pageErrors.join(" | "));
   assert.match(await page.locator("#laboratory-comments").textContent(),/Commentaire ancré de smoke test/);
   assert.match(await page.locator("#laboratory-comments").textContent(),/«/,"le passage commenté doit être rappelé dans la carte de commentaire");
   await page.locator("#laboratory-checkpoint-label").fill("Version de smoke test");
