@@ -88,6 +88,7 @@ try{
   await page.locator("#laboratory-workflow-graph-toggle").waitFor({state:"visible"});
   assert.equal(await page.locator("#laboratory-workflow-graph-toggle").isVisible(),true,"l’accès à la vue graphique du workflow doit rester disponible en mode commun");
   await page.locator("#laboratory-workflow-graph-toggle").click();
+  await page.locator("#laboratory-workflow-graph").waitFor({state:"visible"});
   assert.equal(await page.locator("#laboratory-workflow-graph").isVisible(),true,"la vue graphique du workflow doit être affichée");
   assert.equal(await page.locator("#laboratory-editor").isVisible(),false,"l’éditeur texte ne doit pas remplacer la vue graphique");
   assert.ok(await page.locator("#laboratory-workflow-graph .workflow-graph-node").count()>0,"les étapes du workflow doivent être visualisées graphiquement");
