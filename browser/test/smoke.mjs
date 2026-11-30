@@ -82,7 +82,7 @@ try{
   await page.locator("#laboratory-add-comment").click();
   await page.waitForFunction(()=>document.querySelector("#laboratory-comments-count")?.textContent==="1");
   assert.match(await page.locator("#laboratory-comments").textContent(),/Commentaire temporaire en lecture seule/,"un commentaire doit pouvoir être ajouté sans modifier la version commune");
-  await page.locator("#laboratory-comments [aria-label^="Supprimer le commentaire : Commentaire temporaire en lecture seule"]").click();
+  await page.locator('#laboratory-comments [aria-label^="Supprimer le commentaire : Commentaire temporaire en lecture seule"]').click();
   await page.waitForFunction(()=>document.querySelector("#laboratory-comments-count")?.textContent==="0");
   await page.getByRole("button",{name:"Prompt système actif"}).click();
   assert.equal(await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row strong").filter({hasText:"[ICARE]"}).count(),3,"les trois prompts ICARE doivent être intégrés à la bibliothèque unique, indépendamment des prompts personnels");
