@@ -1650,3 +1650,10 @@ html[data-theme="dark"] .contributor-session-section #laboratory-contribution-sh
 .text-editor-selection-status{font-size:.74rem;color:var(--muted)}.text-editor-selection-status[data-state="selected"]{color:var(--accent);font-weight:650}
 @media(max-width:980px){.laboratory-document-grid{grid-template-columns:minmax(0,1fr) 280px}.laboratory-comments-sidebar{top:105px}}
 @media(max-width:760px){.laboratory-document-grid{grid-template-columns:1fr}.laboratory-comments-sidebar{position:static;max-height:none;min-height:300px}.laboratory-comments-list{max-height:260px}#laboratory-editor{min-height:48vh}.laboratory-version-toolbar{align-items:flex-start}.laboratory-checkpoint-controls{width:100%}.laboratory-checkpoint-controls input{flex:1;max-width:none}}
+
+.laboratory-inline-annotation{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;border-radius:3px;scroll-margin:120px;transition:background .2s,box-shadow .2s}
+.laboratory-inline-annotation.is-focused{background:color-mix(in srgb,var(--accent) 42%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent)}
+.laboratory-comment-card.is-anchored{border-left:3px solid var(--accent);padding-left:10px}
+.laboratory-comment-card.is-document-comment{border-left:3px solid var(--border);padding-left:10px}
+.laboratory-comment-jump{white-space:nowrap}
+.laboratory-preview-details[open] #laboratory-content-preview{max-height:52vh;overflow:auto;padding:12px 4px;scroll-behavior:smooth}
