@@ -72,6 +72,18 @@ try{
   assert.match(await page.locator("#active-configuration-status").textContent(),/Version commune/,"la configuration de production doit être visible dans le dialogue");
   await page.locator("#laboratory-quick-open").click();
   await page.waitForFunction(()=>document.querySelector("#laboratory-dialog").open);
+  assert.equal(await page.locator("#laboratory-comment").isDisabled(),false,"la zone de commentaire doit rester utilisable en mode version commune");
+  assert.equal(await page.locator("#laboratory-add-comment").isDisabled(),false,"l’ajout d’un commentaire ne doit pas nécessiter l’activation des personnalisations");
+  await page.locator("#laboratory-editor").evaluate(el=>{el.setSelectionRange(0,24);el.dispatchEvent(new Event("select",{bubbles:true}));});
+  assert.equal(await page.locator("#laboratory-comment-anchor-selection").isDisabled(),false,"une sélection dans le document commun doit pouvoir être commentée");
+  await page.locator("#laboratory-comment-anchor-selection").click();
+  assert.equal(await page.locator("#laboratory-comment").evaluate(el=>document.activeElement===el),true,"le bouton d’ancrage doit transférer le focus au champ commentaire");
+  await page.locator("#laboratory-comment").fill("Commentaire temporaire en lecture seule");
+  await page.locator("#laboratory-add-comment").click();
+  await page.waitForFunction(()=>document.querySelector("#laboratory-comments-count")?.textContent==="1");
+  assert.match(await page.locator("#laboratory-comments").textContent(),/Commentaire temporaire en lecture seule/,"un commentaire doit pouvoir être ajouté sans modifier la version commune");
+  await page.locator("#laboratory-comments [aria-label^="Supprimer le commentaire : Commentaire temporaire en lecture seule"]").click();
+  await page.waitForFunction(()=>document.querySelector("#laboratory-comments-count")?.textContent==="0");
   await page.getByRole("button",{name:"Prompt système actif"}).click();
   assert.equal(await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row strong").filter({hasText:"[ICARE]"}).count(),3,"les trois prompts ICARE doivent être intégrés à la bibliothèque unique, indépendamment des prompts personnels");
   assert.equal(await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row strong").filter({hasText:"[ICARE] Standard"}).count(),1,"le prompt fourni par ICARE doit être identifié dans la bibliothèque");
