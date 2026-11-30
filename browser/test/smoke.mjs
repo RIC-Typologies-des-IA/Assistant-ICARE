@@ -73,7 +73,7 @@ try{
   await page.locator("#laboratory-quick-open").click();
   await page.waitForFunction(()=>document.querySelector("#laboratory-dialog").open);
   await page.getByRole("button",{name:"Prompt système actif"}).click();
-  assert.equal(await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row").count(),3,"les trois prompts ICARE doivent être intégrés à la bibliothèque unique");
+  assert.equal(await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row strong").filter({hasText:"[ICARE]"}).count(),3,"les trois prompts ICARE doivent être intégrés à la bibliothèque unique, indépendamment des prompts personnels");
   assert.equal(await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row strong").filter({hasText:"[ICARE] Standard"}).count(),1,"le prompt fourni par ICARE doit être identifié dans la bibliothèque");
   await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row").filter({hasText:"[ICARE] Local"}).getByRole("button",{name:"Utiliser"}).click();
   await page.waitForFunction(()=>document.querySelector("#laboratory-prompt-library-status").textContent.includes("Prompt « Local » sélectionné"));
