@@ -85,6 +85,7 @@ try{
   await page.locator('#laboratory-comments [aria-label^="Supprimer le commentaire : Commentaire temporaire en lecture seule"]').click();
   await page.waitForFunction(()=>document.querySelector("#laboratory-comments-count")?.textContent==="0");
   await page.getByRole("button",{name:"Workflow d’exécution ICARE"}).click();
+  await page.locator("#laboratory-workflow-graph-toggle").waitFor({state:"visible"});
   assert.equal(await page.locator("#laboratory-workflow-graph-toggle").isVisible(),true,"l’accès à la vue graphique du workflow doit rester disponible en mode commun");
   await page.locator("#laboratory-workflow-graph-toggle").click();
   assert.equal(await page.locator("#laboratory-workflow-graph").isVisible(),true,"la vue graphique du workflow doit être affichée");
