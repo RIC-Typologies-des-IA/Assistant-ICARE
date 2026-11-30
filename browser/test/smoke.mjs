@@ -100,7 +100,9 @@ try{
   await page.waitForFunction(()=>document.querySelector("#laboratory-comments-count")?.textContent==="1");
   assert.equal(await page.locator("#laboratory-comments-count").textContent(),"1","le commentaire ancré doit être conservé dans le panneau latéral; erreurs navigateur : "+pageErrors.join(" | "));
   assert.match(await page.locator("#laboratory-comments").textContent(),/Commentaire ancré de smoke test/);
-  assert.match(await page.locator("#laboratory-comments").textContent(),/«/,"le passage commenté doit être rappelé dans la carte de commentaire");
+  assert.equal(await page.locator("#laboratory-content-preview .laboratory-inline-annotation").count(),1,"le passage commenté doit être surligné directement dans le document");
+  assert.match(await page.locator("#laboratory-comments").textContent(),/Voir dans le texte/,"le commentaire doit proposer un lien vers son passage sans recopier la citation");
+  assert.doesNotMatch(await page.locator("#laboratory-comments").textContent(),/«/,"la carte de commentaire ne doit pas dupliquer le passage intégral");
   await page.locator("#laboratory-checkpoint-label").fill("Version de smoke test");
   await page.locator("#laboratory-checkpoint").click();
   await page.waitForFunction(()=>document.querySelector("#laboratory-history")?.textContent.includes("Version de smoke test"));
