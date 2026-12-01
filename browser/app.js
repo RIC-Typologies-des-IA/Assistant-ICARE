@@ -467,39 +467,14 @@ function setSettingsTab(mode){
 }
 $("settings-tab-direct").addEventListener("click",()=>setSettingsTab("direct"));
 $("settings-tab-gateway").addEventListener("click",()=>setSettingsTab("gateway"));
-$("settings-button").addEventListener("click",()=>{$("settings-dialog").showModal();setSettingsTab(localStorage.getItem("icare-settings-tab")==="gateway"?"gateway":"direct");rememberDialogForm($("settings-dialog"));});
-function currentConfigurationDescription(){
- const config=gatewayRoutingConfig||{routes:{llm:"direct",audio:"direct",scoring:"direct"},gateways:[]};
- const gatewayFor=route=>{if(!route||route==="direct")return null;const id=Number(String(route).replace(/\\D/g,""));return (config.gateways||[]).find(g=>g.id===id)||null;};
- const routeLine=(label,route,model,directDetail)=>{
-  if(route==="direct")return {label,value:directDetail||"Accès direct non configuré",model:model||""};
-  const gateway=gatewayFor(route);return {label,value:(gateway?.name||("Gateway "+String(route).replace(/\\D/g,"")))+(gateway?.url?" · "+gateway.url:""),model:model||"Modèle non attribué"};
- };
- const scoringRoute=config.routes?.scoring||"direct";
- const scoringProvider=config.directScoringProvider||"lemonade";
- const scoringDetail=scoringProvider==="lemonade"?"Lemonade · "+(config.directScoringModel||"modèle non sélectionné")+" · "+(config.directScoringBaseUrl||"http://127.0.0.1:13305"):scoringProvider==="iajev"?"Jev via Gateway":("Service externe · "+(config.directScoringUrl||"endpoint non configuré"));
- return [
-  routeLine("Traitement du texte",config.routes?.llm||"direct",state.routing.text==="gateway"?state.gatewayModels.text:state.settings.model,(state.settings.model||"Modèle non configuré")+" · "+(state.settings.baseUrl||"endpoint non configuré")),
-  routeLine("Transcription audio",config.routes?.audio||"direct",state.routing.audio==="gateway"?state.gatewayModels.audio:state.transcriptionSettings.model,(state.transcriptionSettings.model||"Modèle non configuré")+" · "+(state.transcriptionSettings.baseUrl||"endpoint non configuré")),
-  routeLine("Scoring ICARE",scoringRoute,scoringRoute==="direct"?(config.directScoringModel||""):"",scoringDetail)
- ];
-}
-function renderCurrentConfiguration(){
- const host=$("current-configuration-details");if(!host)return;host.replaceChildren();
- for(const item of currentConfigurationDescription()){
-  const row=document.createElement("div");row.className="current-configuration-row";
-  const label=document.createElement("strong");label.textContent=item.label;
-  const value=document.createElement("span");value.textContent=item.value;
-  row.append(label,value);
-  if(item.model){const model=document.createElement("small");model.textContent="Modèle : "+item.model;row.append(model);}
-  host.append(row);
- }
-}
-$("show-current-configuration").addEventListener("click",()=>{
- const button=$("show-current-configuration"),panel=$("current-configuration-summary"),opening=panel.hidden;
- renderCurrentConfiguration();panel.hidden=!opening;button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"Masquer la configuration actuelle":"Afficher la configuration actuelle";
+$("settings-button").addEventListener("click",async()=>{
+ await gatewayRoutingConfig?.reload?.();
+ await loadSettings();
+ const useGateway=Object.values(gatewayRoutingConfig?.routes||{}).some(route=>route!=="direct");
+ $("settings-dialog").showModal();
+ setSettingsTab(useGateway?"gateway":"direct");
+ rememberDialogForm($("settings-dialog"));
 });
-
 function dialogFormSnapshot(dialog){const form=dialog.querySelector("form");const controls=form?[...form.elements]:[...dialog.querySelectorAll("input,textarea,select")];return controls.map(control=>({name:control.name||control.id||"",type:control.type||"",value:control.type==="checkbox"||control.type==="radio"?control.checked:control.value}));}
 function rememberDialogForm(dialog){dialog.dataset.initialForm=JSON.stringify(dialogFormSnapshot(dialog));dialog.dataset.dirty="false";}
 function closeDialogFromBackdrop(dialog){if(dialog.id==="settings-dialog"||dialog.id==="project-dialog"||dialog.id==="export-dialog"){const changed=dialog.dataset.dirty==="true"||(dialog.dataset.initialForm!==undefined&&dialog.dataset.initialForm!==JSON.stringify(dialogFormSnapshot(dialog)));if(changed&&!window.confirm("Des modifications ne sont pas enregistrées. Voulez-vous vraiment fermer cette fenêtre et les abandonner ?"))return;}dialog.close();}
