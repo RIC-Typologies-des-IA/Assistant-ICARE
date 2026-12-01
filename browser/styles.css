@@ -1657,3 +1657,8 @@ html[data-theme="dark"] .contributor-session-section #laboratory-contribution-sh
 .laboratory-comment-card.is-document-comment{border-left:3px solid var(--border);padding-left:10px}
 .laboratory-comment-jump{white-space:nowrap}
 .laboratory-preview-details[open] #laboratory-content-preview{max-height:52vh;overflow:auto;padding:12px 4px;scroll-behavior:smooth}
+
+
+/* Keep the workflow canvas and review sidebar in separate rows on laptop-sized viewports. */
+@media(max-width:1350px){.laboratory-document-grid{grid-template-columns:minmax(0,1fr)}.laboratory-comments-sidebar{position:static;top:auto;max-height:none;min-height:0}}
+.branch-node-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.branch-node-actions small{color:var(--muted);font-size:.76rem;line-height:1.4}.branch-time-dot.is-selected-node{outline:3px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 15%,transparent)}
