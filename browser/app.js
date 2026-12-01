@@ -481,7 +481,7 @@ function currentConfigurationDescription(){
  return [
   routeLine("Traitement du texte",config.routes?.llm||"direct",state.routing.text==="gateway"?state.gatewayModels.text:state.settings.model,(state.settings.model||"Modèle non configuré")+" · "+(state.settings.baseUrl||"endpoint non configuré")),
   routeLine("Transcription audio",config.routes?.audio||"direct",state.routing.audio==="gateway"?state.gatewayModels.audio:state.transcriptionSettings.model,(state.transcriptionSettings.model||"Modèle non configuré")+" · "+(state.transcriptionSettings.baseUrl||"endpoint non configuré")),
-  routeLine("Scoring ICARE",scoringRoute,config.directScoringModel||"",scoringDetail)
+  routeLine("Scoring ICARE",scoringRoute,scoringRoute==="direct"?(config.directScoringModel||""):"",scoringDetail)
  ];
 }
 function renderCurrentConfiguration(){
