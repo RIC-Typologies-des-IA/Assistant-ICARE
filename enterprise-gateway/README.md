@@ -70,3 +70,22 @@ L'authentification est déléguée à l'IdP d'entreprise placé devant le gatewa
 ## Relais du scoring ICARE
 
 La Gateway annonce `capabilities.scoring=true` dans `/v1/icare/config` uniquement si `scoring.endpointUrl` est configuré. ICARE vérifie cette capacité avant d’enregistrer une route scoring vers cette Gateway. Renseigner `scoring.endpointUrl` dans le fichier de configuration local. L’URL doit utiliser HTTPS, sauf si le service est explicitement hébergé sur loopback HTTP. La Gateway valide le contrat de requête, relaie le texte vers l’endpoint administré et contrôle que la réponse contient cinq scores indépendants I/C/A/R/E compris entre 0 et 1. Elle n’embarque aucun moteur, poids, runtime ou dépendance de scoring.
+
+
+## Scoring Jev (iajev)
+
+Le scoring peut utiliser Jev directement depuis la Gateway, sans exposer la clé dans ICARE Browser. La configuration d’exemple utilise :
+
+```json
+"scoring": {
+  "provider": "iajev",
+  "apiKeyEnv": "ICARE_JEV_API_KEY",
+  "model": "jev"
+}
+```
+
+Injecter `ICARE_JEV_API_KEY` dans l’environnement du service depuis le gestionnaire de secrets. Ne pas mettre la clé dans `config.json`, dans le navigateur ou dans un dépôt. Créer une clé et acheter des crédits depuis [iajev](https://iajev.com/).
+
+La Gateway appelle l’API officielle `https://iajev.com/api/v1/decisions/run` cinq fois, une décision `score` indépendante pour I, C, A, R et E. Une échelle ordonnée de six niveaux (0 à 5) est normalisée en score 0–1. Chaque décision porte une `Idempotency-Key` déterministe propre au texte, au modèle et à la dimension ; un texte strictement identique avec la même configuration réutilise donc les décisions idempotentes. Jev facture au minimum un crédit par décision : une évaluation complète peut coûter au minimum cinq crédits, davantage selon le volume d’entrée. Le bouton de test déclenche un scoring réel et peut être facturé.
+
+La Gateway expose `GET /v1/icare/scoring/models` pour consulter les modèles disponibles sans transmettre la clé au navigateur. Les erreurs de solde, d’authentification, de modèle indisponible et de quota sont renvoyées à l’interface. L’option `provider: "custom"` avec `endpointUrl` reste disponible pour un service de scoring existant.
