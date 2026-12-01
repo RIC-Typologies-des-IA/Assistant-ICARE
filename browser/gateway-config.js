@@ -89,7 +89,9 @@ export async function initGatewayConfiguration({db,get,set,saveLegacy,loadScorin
  for(const service of SERVICES)$(routeIds[service]).value=config.routes[service];
  Object.defineProperty(config,"reload",{enumerable:false,value:async()=>{
   const saved=await get(db,"settings",KEY);
-  Object.assign(config,normalise(saved));
+  const fresh=normalise(saved);
+  for(let index=0;index<config.gateways.length;index++)Object.assign(config.gateways[index],fresh.gateways[index]);
+  Object.assign(config,{...fresh,gateways:config.gateways});
   for(const g of config.gateways){
    $("gateway-"+g.id+"-name").value=g.name;
    $("gateway-"+g.id+"-url").value=g.url;
