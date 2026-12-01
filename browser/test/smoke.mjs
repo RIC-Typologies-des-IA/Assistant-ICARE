@@ -342,7 +342,7 @@ try{
   await page.locator("#api-key").fill("test-secret");
   await page.locator("#load-models").click();
   await page.waitForFunction(()=>document.querySelectorAll("#available-models option").length===2);
-  assert.deepEqual(await page.locator("#available-models option").evaluateAll(options=>options.map(option=>option.value)),["another-chutes-model","chutes-smoke-model"],"la recherche Chutes doit afficher les identifiants retournés par GET /v1/models");
+  assert.deepEqual(await page.locator("#available-models option").evaluateAll(options=>options.map(option=>option.value)),["chutes-smoke-model","another-chutes-model"],"la recherche Chutes doit afficher les identifiants retournés par GET /v1/models");
   await page.locator("#api-preset").selectOption("");
   await page.locator("#api-base").fill("https://mock-provider.example/v1");
   await page.locator("#api-model").fill("test-model");
