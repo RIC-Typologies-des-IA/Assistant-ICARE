@@ -297,6 +297,7 @@ try{
   assert.ok(await page.evaluate(count=>window.__confirmCalls.length>count,projectConfirmCount),"un projet modifié doit demander confirmation avant fermeture extérieure");
   await page.locator("#project-menu-toggle").click();
   await page.locator("#settings-button").click();
+  await page.locator("#settings-dialog").waitFor({state:"visible"});
   const savedTextSettings=await page.locator("#api-base").inputValue();
   const savedTextProvider=await page.locator("#api-preset").inputValue();
   await page.locator("#api-preset").selectOption("openrouter");
@@ -304,6 +305,7 @@ try{
   await page.locator("#close-settings-dialog").click();
   await page.locator("#settings-dialog").waitFor({state:"hidden"});
   await page.locator("#settings-button").click();
+  await page.locator("#settings-dialog").waitFor({state:"visible"});
   assert.equal(await page.locator("#api-base").inputValue(),savedTextSettings,"à la réouverture, l’adresse API enregistrée doit remplacer le brouillon non enregistré");
   assert.equal(await page.locator("#api-preset").inputValue(),savedTextProvider,"à la réouverture, le fournisseur doit correspondre à l’adresse API réellement enregistrée");
   assert.equal(await page.locator("#settings-tab-direct").getAttribute("aria-selected"),"true","l’onglet Accès direct doit être sélectionné par défaut");
@@ -313,17 +315,20 @@ try{
   await page.locator("#settings-dialog").waitFor({state:"hidden"});
   assert.equal(await page.locator("#settings-dialog").evaluate(dialog=>dialog.open),false,"un dialogue de configuration inchangé doit se fermer au clic extérieur");
   await page.locator("#settings-button").click();
+  await page.locator("#settings-dialog").waitFor({state:"visible"});
   const settingsConfirmCount=await page.evaluate(()=>window.__confirmCalls.length);
   await page.locator("#api-base").fill("https://discard.example/v1");
   await clickBackdrop("#settings-dialog");
   await page.locator("#settings-dialog").waitFor({state:"hidden"});
   assert.ok(await page.evaluate(count=>window.__confirmCalls.length>count,settingsConfirmCount),"la fermeture extérieure d’une configuration modifiée doit demander confirmation");
   await page.locator("#settings-button").click();
+  await page.locator("#settings-dialog").waitFor({state:"visible"});
   assert.equal(await page.locator("#route-llm").count(),1,"un seul sélecteur de routage LLM doit exister");
   assert.equal(await page.locator("#text-route").count(),0,"l’ancien sélecteur de routage ne doit plus exister");
   await page.locator("#close-settings-dialog").click();
   assert.equal(await page.locator("#settings-dialog").evaluate(dialog=>dialog.open),false,"la boîte de dialogue doit toujours pouvoir être fermée sans modèle renseigné");
   await page.locator("#settings-button").click();
+  await page.locator("#settings-dialog").waitFor({state:"visible"});
   await page.locator("#api-base").fill("https://mock-provider.example/v1");
   await page.locator("#api-model").fill("test-model");
   await page.locator("#api-key").fill("test-secret");
@@ -908,6 +913,7 @@ try{
 
   // La configuration Gateway doit rester lisible et cohérente en mode sombre.
   await page.locator("#settings-button").click();
+  await page.locator("#settings-dialog").waitFor({state:"visible"});
   await page.locator("#settings-tab-gateway").click();
   const darkGatewayPalette=await page.evaluate(()=>({
     tabs:getComputedStyle(document.querySelector("#settings-dialog .settings-tabs")).backgroundColor,
@@ -935,6 +941,7 @@ try{
 
   // Les onglets isolent totalement l’accès direct et le paramétrage Gateway.
   await page.locator("#settings-button").click();
+  await page.locator("#settings-dialog").waitFor({state:"visible"});
   assert.equal(await page.locator("#settings-tab-direct").getAttribute("aria-selected"),"true");
   assert.equal(await page.locator("#settings-panel-direct").isVisible(),true);
   await page.locator("#settings-tab-gateway").click();
@@ -1004,6 +1011,7 @@ try{
   await page.reload();
   await page.waitForFunction(()=>document.querySelector("#project-select").options.length>=1);
   await page.locator("#settings-button").click();
+  await page.locator("#settings-dialog").waitFor({state:"visible"});
   assert.equal(await page.locator("#settings-tab-gateway").getAttribute("aria-selected"),"true","le dernier onglet choisi doit être mémorisé");
   assert.equal(await page.locator("#route-llm").inputValue(),"gateway-1","le routage LLM doit persister");
   assert.equal(await page.locator("#route-audio").inputValue(),"gateway-2","le routage audio doit persister indépendamment");
