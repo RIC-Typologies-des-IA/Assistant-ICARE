@@ -45,6 +45,8 @@
     "transcriptionModel": "whisper-1"
   },
   "scoring": {
-    "endpointUrl": "https://scoring.example.org/v1/icare/scoring"
+    "provider": "iajev",
+    "apiKeyEnv": "ICARE_JEV_API_KEY",
+    "model": "jev"
   }
 }
