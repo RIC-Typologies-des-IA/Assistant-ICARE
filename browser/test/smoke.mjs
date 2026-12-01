@@ -92,6 +92,7 @@ try{
   assert.equal(await page.locator("#laboratory-workflow-graph").isVisible(),true,"la vue graphique du workflow doit être affichée");
   assert.equal(await page.locator("#laboratory-editor").isVisible(),false,"l’éditeur texte ne doit pas remplacer la vue graphique");
   assert.ok(await page.locator("#laboratory-workflow-graph .workflow-graph-node").count()>0,"les étapes du workflow doivent être visualisées graphiquement");
+  assert.equal(await page.locator("#laboratory-workflow-graph .workflow-graph-node.type-model").count(),1,"le workflow standard doit représenter exactement un bloc LLM");
   assert.equal(await page.locator("#laboratory-comments-sidebar").isVisible(),true,"la colonne de commentaires doit rester visible avec le workflow graphique");
   await page.setViewportSize({width:1280,height:900});
   const desktopWorkflowLayout=await page.evaluate(()=>{
@@ -100,8 +101,11 @@ try{
   });
   assert.ok(desktopWorkflowLayout.graph.width>0&&desktopWorkflowLayout.canvas.width>0,"la zone graphique doit conserver une largeur exploitable");
   assert.ok(desktopWorkflowLayout.graph.right<=desktopWorkflowLayout.document.right+1,"la zone graphique doit rester dans la colonne documentaire");
-  assert.ok(desktopWorkflowLayout.graph.right<desktopWorkflowLayout.comments.left,"la zone graphique ne doit pas déborder sur la colonne de commentaires : "+JSON.stringify(desktopWorkflowLayout));
+  const horizontalWorkflowSeparation=desktopWorkflowLayout.graph.right<=desktopWorkflowLayout.comments.left||desktopWorkflowLayout.comments.right<=desktopWorkflowLayout.graph.left;
+  const verticalWorkflowSeparation=desktopWorkflowLayout.graph.bottom<=desktopWorkflowLayout.comments.top||desktopWorkflowLayout.comments.bottom<=desktopWorkflowLayout.graph.top;
+  assert.ok(horizontalWorkflowSeparation||verticalWorkflowSeparation,"la zone graphique et les commentaires ne doivent pas se chevaucher : "+JSON.stringify(desktopWorkflowLayout));
   assert.ok(desktopWorkflowLayout.canvas.right<=desktopWorkflowLayout.graph.right+1,"le canevas doit défiler à l’intérieur de la zone graphique, sans élargir son conteneur");
+  for(const width of [1024,1280,1440]){await page.setViewportSize({width,height:900});await page.waitForTimeout(80);const layout=await page.evaluate(()=>{const a=document.querySelector("#laboratory-workflow-graph").getBoundingClientRect(),b=document.querySelector("#laboratory-comments-sidebar").getBoundingClientRect(),d=document.querySelector(".laboratory-document-column").getBoundingClientRect();return {graph:{left:a.left,right:a.right,top:a.top,bottom:a.bottom},comments:{left:b.left,right:b.right,top:b.top,bottom:b.bottom},document:{left:d.left,right:d.right},viewport:innerWidth};});const apartX=layout.graph.right<=layout.comments.left||layout.comments.right<=layout.graph.left,apartY=layout.graph.bottom<=layout.comments.top||layout.comments.bottom<=layout.graph.top;assert.ok(apartX||apartY,"graphique/commentaires superposés à "+width+"px : "+JSON.stringify(layout));assert.ok(layout.graph.left>=layout.document.left-1&&layout.graph.right<=layout.document.right+1,"le graphique doit rester dans la colonne documentaire à "+width+"px : "+JSON.stringify(layout));}
   await page.setViewportSize({width:700,height:900});
   await page.waitForTimeout(100);
   const mobileWorkflowLayout=await page.evaluate(()=>{
@@ -143,6 +147,8 @@ try{
   assert.equal(await page.locator("#laboratory-content-preview .laboratory-inline-annotation").count(),1,"le passage commenté doit être surligné directement dans le document");
   assert.match(await page.locator("#laboratory-comments").textContent(),/Voir dans le texte/,"le commentaire doit proposer un lien vers son passage sans recopier la citation");
   assert.doesNotMatch(await page.locator("#laboratory-comments").textContent(),/«/,"la carte de commentaire ne doit pas dupliquer le passage intégral");
+  await page.locator("#laboratory-comments .laboratory-comment-jump").filter({hasText:"Voir dans le texte"}).first().click();
+  assert.ok(await page.locator("#laboratory-editor").evaluate(el=>el.selectionStart!==el.selectionEnd),"le lien d’ancre doit sélectionner le passage commenté dans l’éditeur");
   await page.locator("#laboratory-checkpoint-label").fill("Version de smoke test");
   await page.locator("#laboratory-checkpoint").click();
   await page.waitForFunction(()=>document.querySelector("#laboratory-history")?.textContent.includes("Version de smoke test"));
@@ -1012,20 +1018,20 @@ try{
     const bottomNode=await page.locator("#conversation-branch-tree .branch-time-dot.is-current").first().getAttribute("aria-label");
     assert.notEqual(topNode,bottomNode,"le repère de l'arbre doit suivre le défilement du dialogue");
   }
-  // Une feuille peut être retirée seule ; la suppression d'une branche retire ensuite son sous-arbre.
-  const leafControl=page.locator("#conversation-branch-tree .branch-lane:not(.branch-lane-root) .branch-leaf-delete").first();
-  if(await leafControl.count()){
-    await leafControl.click();
-    await page.waitForTimeout(80);
-    assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("dernier échange")),"la suppression isolée d'une feuille doit être confirmée");
-  }
-  const branchDelete=page.locator("#conversation-branch-tree .branch-lane:not(.branch-lane-root) .branch-delete").first();
-  if(await branchDelete.count()){
-    const branchId=await branchDelete.evaluate(button=>button.closest(".branch-lane").dataset.branchId);
-    await branchDelete.click();
-    await page.waitForTimeout(80);
-    assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("sous-branches")),"la suppression d'une branche doit annoncer la suppression de son sous-arbre");
-    assert.equal(await page.locator("#conversation-branch-tree .branch-lane").evaluateAll((lanes,id)=>lanes.filter(lane=>lane.dataset.branchId===id).length,branchId),0,"la branche supprimée doit disparaître de l’arbre");
+  // Une seule action depuis un nœud conserve ce nœud et supprime toutes ses branches descendantes.
+  const branchLane=page.locator("#conversation-branch-tree .branch-lane:not(.branch-lane-root)").first();
+  if(await branchLane.count()){
+    const branchId=await branchLane.getAttribute("data-branch-id"),sourceTurnId=await branchLane.getAttribute("data-source-turn-id");
+    const sourceDot=page.locator("#conversation-branch-tree .branch-time-dot[data-turn-id=\""+sourceTurnId+"\"]").first();
+    if(await sourceDot.count()){
+      await sourceDot.click();
+      const deleteDescendants=page.locator("#branch-delete-descendants");
+      assert.equal(await deleteDescendants.isDisabled(),false,"la sélection du nœud source doit activer la suppression de ses descendants");
+      await deleteDescendants.click();
+      await page.waitForTimeout(100);
+      assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("descendants")),"la suppression des descendants doit être confirmée");
+      assert.equal(await page.locator("#conversation-branch-tree .branch-lane").evaluateAll((lanes,id)=>lanes.filter(lane=>lane.dataset.branchId===id).length,branchId),0,"la branche descendante doit disparaître après suppression depuis son nœud source");
+    }
   }
 
   console.log("Browser smoke test passed: independent audio/text routing, local and shared/distinct gateways, HTTPS validation, persistence, projects, import/export, timeline, Markdown, themes and layout.");
