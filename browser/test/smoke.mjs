@@ -297,6 +297,14 @@ try{
   assert.ok(await page.evaluate(count=>window.__confirmCalls.length>count,projectConfirmCount),"un projet modifié doit demander confirmation avant fermeture extérieure");
   await page.locator("#project-menu-toggle").click();
   await page.locator("#settings-button").click();
+  assert.equal(await page.locator("#show-current-configuration").isVisible(),true,"le bouton de résumé de configuration actuelle doit être visible au-dessus des onglets");
+  assert.equal(await page.locator("#current-configuration-summary").isVisible(),false,"le résumé de configuration doit être replié à l’ouverture");
+  await page.locator("#show-current-configuration").click();
+  assert.equal(await page.locator("#current-configuration-summary").isVisible(),true,"le résumé doit afficher la configuration enregistrée");
+  assert.match(await page.locator("#current-configuration-details").textContent(),/Traitement du texte.*Transcription audio.*Scoring ICARE/s,"le résumé doit présenter les trois fonctions d’inférence");
+  assert.equal(await page.locator("#show-current-configuration").getAttribute("aria-expanded"),"true","l’état ouvert du résumé doit être accessible");
+  await page.locator("#show-current-configuration").click();
+  assert.equal(await page.locator("#current-configuration-summary").isVisible(),false,"le résumé doit pouvoir être replié");
   assert.equal(await page.locator("#settings-tab-direct").getAttribute("aria-selected"),"true","l’onglet Accès direct doit être sélectionné par défaut");
   assert.equal(await page.locator("#settings-panel-direct").isVisible(),true,"le panneau Accès direct doit être visible");
   assert.equal(await page.locator("#settings-panel-gateway").isVisible(),false,"le panneau Gateway doit être masqué tant qu’il n’est pas sélectionné");
