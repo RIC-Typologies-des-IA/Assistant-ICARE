@@ -389,7 +389,7 @@ try{
   await page.locator("#transcription-base").fill("https://mock-provider.example/v1");
   await page.locator("#transcription-key").fill("test-secret");
   await page.locator("#load-transcription-models").click();
-  await page.waitForFunction(()=>document.querySelectorAll("#transcription-model-list option").length===468);
+  await page.waitForFunction(()=>document.querySelectorAll("#transcription-model-list option").length===468||document.querySelector("#transcription-status").textContent.includes("Catalogue indisponible")||document.querySelector("#transcription-status").textContent.includes("Aucun modèle"));\n  assert.equal(await page.locator("#transcription-model-list option").count(),468,"le catalogue audio générique doit charger 468 modèles ; statut : "+await page.locator("#transcription-status").textContent());
   assert.equal(await page.locator("#transcription-catalog-count").textContent(),"468 modèle(s) affiché(s) sur 468 chargé(s).","le catalogue audio générique doit afficher tous les modèles trouvés, pas seulement un champ d’autocomplétion");
   await page.locator("#transcription-catalog-search").fill("catalog-model-0001");
   await page.waitForFunction(()=>document.querySelectorAll("#transcription-model-list option").length===1);
