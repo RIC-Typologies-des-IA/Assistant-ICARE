@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
@@ -50,11 +51,16 @@ export function validateConfig(config) {
   for (const [capability, id] of Object.entries({ chat: config.defaults?.chatModel, transcription: config.defaults?.transcriptionModel })) {
     if (id && !config.models.some(model => model.id === id && model.capabilities.includes(capability))) throw new Error("Configured default model does not provide capability: " + capability);
   }
+  if (config.scoring?.provider === "iajev") {
+    if (!/^ICARE_[A-Z0-9_]+$/.test(config.scoring.apiKeyEnv || "")) throw new Error("Jev scoring requires a server-side ICARE_* apiKeyEnv.");
+    if (config.scoring.model !== undefined && !["jev", "clef"].includes(config.scoring.model)) throw new Error("Jev scoring model must be jev or clef.");
+  } else if (config.scoring?.provider !== undefined && config.scoring.provider !== "custom") throw new Error("Unsupported scoring provider.");
   if (config.scoring?.endpointUrl) {
     const scoringUrl = new URL(config.scoring.endpointUrl);
     const loopback = ["localhost", "127.0.0.1", "::1"].includes(scoringUrl.hostname);
     if ((scoringUrl.protocol !== "https:" && !(scoringUrl.protocol === "http:" && loopback)) || scoringUrl.username || scoringUrl.password || scoringUrl.hash) throw new Error("Scoring endpoint must use HTTPS, except for an explicit local loopback HTTP endpoint.");
   }
+  if (config.scoring?.provider === "iajev" && config.scoring.endpointUrl) throw new Error("Jev uses its fixed official endpoint; do not configure endpointUrl.");
   const limits = config.limits || {};
   if (limits.requestsPerMinute !== undefined && (!Number.isInteger(limits.requestsPerMinute) || limits.requestsPerMinute < 1)) {
     throw new Error("limits.requestsPerMinute must be a positive integer.");
@@ -168,6 +174,43 @@ function sanitizeChatPayload(payload, upstreamModel) {
   return clean;
 }
 
+const JEV_API = "https://iajev.com/api/v1";
+const ICARE_DIMENSIONS = {
+  I: "Intention — dans quelle mesure le texte exprime-t-il une intention, une finalité, un objectif ou un besoin ?",
+  C: "Contexte — dans quelle mesure le texte décrit-il la situation, les acteurs, l’environnement, les contraintes ou les relations ?",
+  A: "Action — dans quelle mesure le texte décrit-il des actions, activités, opérations ou interventions concrètes ?",
+  R: "Régulation — dans quelle mesure le texte décrit-il une évaluation, un retour d’information, un ajustement, une régulation ou une gouvernance ?",
+  E: "Évolution — dans quelle mesure le texte décrit-il une transformation, un apprentissage, une émergence ou une dynamique temporelle ?"
+};
+const JEV_SCORE_CRITERIA = ["0 — absente", "1 — très faible", "2 — faible", "3 — modérée", "4 — forte", "5 — très forte"];
+function stableJevIdempotencyKey({ text, model, code }) {
+  return createHash("sha256").update(JSON.stringify({ provider: "iajev", model, code, text, question: ICARE_DIMENSIONS[code], criteria: JEV_SCORE_CRITERIA })).digest("hex");
+}
+async function runIajevMultilabel(payload, config, fetchImpl) {
+  const scoring = config.scoring, apiKey = process.env[scoring.apiKeyEnv];
+  if (!apiKey) throw Object.assign(new Error("The administrator has not configured the Jev API key."), { status: 503 });
+  if (payload.text.length > 8000 || Buffer.byteLength(payload.text, "utf8") > 16000) throw Object.assign(new Error("Jev accepts at most 8,000 characters and 16,000 UTF-8 bytes."), { status: 413 });
+  const model = scoring.model || "jev", scores = {};
+  for (const code of ["I", "C", "A", "R", "E"]) {
+    const response = await fetchImpl(JEV_API + "/decisions/run", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + apiKey, "Idempotency-Key": stableJevIdempotencyKey({ text: payload.text, model, code }), "Content-Type": "application/json" },
+      body: JSON.stringify({ model, state: { message: payload.text }, decision: { type: "score", question: ICARE_DIMENSIONS[code], criteria: JEV_SCORE_CRITERIA } }),
+      signal: AbortSignal.timeout(Math.min(config.limits?.timeoutMs || 90_000, model === "clef" ? 90_000 : 15_000))
+    });
+    const raw = await response.text(); let data;
+    try { data = JSON.parse(raw); } catch { throw Object.assign(new Error("Jev returned invalid JSON."), { status: 502 }); }
+    if (!response.ok) {
+      const detail = data?.error?.message || data?.message || data?.error || "Jev decision failed.";
+      throw Object.assign(new Error("Jev scoring failed (" + response.status + "): " + detail), { status: response.status >= 400 && response.status < 600 ? response.status : 502 });
+    }
+    const value = Number(data.decision);
+    if (!Number.isFinite(value) || value < 0 || value > 5) throw Object.assign(new Error("Jev returned an invalid score for dimension " + code + "."), { status: 502 });
+    scores[code] = Math.max(0, Math.min(1, value / 5));
+  }
+  return { method: "icare-jev-score-multilabel", model, scores, createdAt: new Date().toISOString() };
+}
+
 export function createGatewayServer(config, { fetchImpl = fetch } = {}) {
   validateConfig(config);
   const allowRequest = createRateLimiter(config.limits?.requestsPerMinute || 60);
@@ -192,7 +235,7 @@ export function createGatewayServer(config, { fetchImpl = fetch } = {}) {
         const available = visibleModels(config, groups);
         const chat = available.find(model => model.id === config.defaults?.chatModel && model.capabilities.includes("chat")) || available.find(model => model.capabilities.includes("chat"));
         const audio = available.find(model => model.id === config.defaults?.transcriptionModel && model.capabilities.includes("transcription")) || available.find(model => model.capabilities.includes("transcription"));
-        json(res, 200, { service: "icare-enterprise-gateway", capabilities: { chat: !!chat, transcription: !!audio, scoring: !!config.scoring?.endpointUrl }, defaults: { chatModel: chat?.id || "", transcriptionModel: audio?.id || "" } });
+        json(res, 200, { service: "icare-enterprise-gateway", capabilities: { chat: !!chat, transcription: !!audio, scoring: !!(config.scoring?.endpointUrl || config.scoring?.provider === "iajev") }, defaults: { chatModel: chat?.id || "", transcriptionModel: audio?.id || "" } });
         return;
       }
       if (req.method === "GET" && path === "/v1/models") {
