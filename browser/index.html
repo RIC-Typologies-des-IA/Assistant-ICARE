@@ -42,6 +42,7 @@
 <dialog id="settings-dialog"><form id="settings-form" method="dialog" class="dialog-content">
 <div class="dialog-heading"><div><p class="eyebrow">PRÉFÉRENCES LOCALES</p><h2>Configuration des moteurs</h2></div><button id="close-settings-dialog" class="icon-button" type="button" aria-label="Fermer">×</button></div>
 <p class="muted">Choisissez d’abord le mode de configuration. Les moteurs directs et les passerelles sont configurés dans des espaces distincts.</p>
+<div class="current-config-control"><button id="show-current-configuration" class="button secondary" type="button" aria-expanded="false" aria-controls="current-configuration-summary">Afficher la configuration actuelle</button><section id="current-configuration-summary" class="current-configuration-summary" hidden aria-label="Configuration actuellement enregistrée"><p class="provider-help">Configuration enregistrée et utilisée. Les changements effectués dans les champs ci-dessous ne seront actifs qu’après leur enregistrement.</p><div id="current-configuration-details" class="current-configuration-details"></div></section></div>
 <div class="settings-tabs" role="tablist" aria-label="Mode de connexion">
 <button id="settings-tab-direct" class="settings-tab" type="button" role="tab" aria-selected="true" aria-controls="settings-panel-direct">Accès direct</button>
 <button id="settings-tab-gateway" class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-gateway">Gateway</button>
