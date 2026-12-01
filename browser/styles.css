@@ -1664,16 +1664,3 @@ html[data-theme="dark"] .contributor-session-section #laboratory-contribution-sh
 .branch-node-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.branch-node-actions small{color:var(--muted);font-size:.76rem;line-height:1.4}.branch-time-dot.is-selected-node{outline:3px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 15%,transparent)}
 
 .model-catalog-panel{display:grid;gap:8px;min-width:0;padding:10px;border:1px solid var(--border,#dce3ec);border-radius:9px;background:var(--surface,#fff)}.model-catalog-panel[hidden]{display:none!important}.model-catalog-panel label{display:grid;gap:5px}.model-catalog-panel input,.model-catalog-panel select{width:100%;min-width:0;padding:8px;border:1px solid var(--border,#dce3ec);border-radius:7px;background:var(--surface,#fff);color:var(--text,#26384f);font:inherit}.model-catalog-panel #model-catalog-list{min-height:180px;max-height:320px;padding:4px}.model-catalog-panel #model-catalog-list option{padding:5px 7px;white-space:normal}.model-catalog-panel #model-catalog-list option:checked{background:var(--accent,#2f65a5);color:white}.model-catalog-panel #model-catalog-count{margin:0}.model-catalog-panel #model-catalog-details{margin:0;overflow-wrap:anywhere}html[data-theme="dark"] .model-catalog-panel{background:var(--panel,#17263a)}html[data-theme="dark"] .model-catalog-panel input,html[data-theme="dark"] .model-catalog-panel select{background:#101a27;color:#e6eef8;border-color:#40536b}
-
-/* Résumé de la configuration réellement enregistrée dans le dialogue de réglages. */
-.current-config-control{display:grid;gap:8px;margin:12px 0}
-.current-config-summary{padding:12px;border:1px solid var(--border,#dce3ec);border-radius:9px;background:var(--surface-soft,#f8fafc)}
-.current-config-summary[hidden]{display:none!important}
-.current-configuration-details{display:grid;gap:8px}
-.current-configuration-row{display:grid;grid-template-columns:minmax(130px,.7fr) minmax(0,1.3fr);gap:4px 12px;padding:8px 0;border-top:1px solid var(--border,#dce3ec);overflow-wrap:anywhere}
-.current-configuration-row:first-child{border-top:0}
-.current-configuration-row strong{font-size:.85rem}
-.current-configuration-row span{font-size:.84rem}
-.current-configuration-row small{grid-column:2;color:var(--muted,#65758a);font-size:.78rem}
-html[data-theme="dark"] .current-config-summary{background:#172333;border-color:#40536b}
-@media(max-width:600px){.current-configuration-row{grid-template-columns:1fr}.current-configuration-row small{grid-column:1}}
