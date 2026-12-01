@@ -18,7 +18,7 @@ export function resolveInferenceRoute({kind="text",routing={},localSettings={},g
 }
 
 function isAnthropic(baseUrl){try{return new URL(cleanBase(baseUrl)).hostname==="api.anthropic.com";}catch{return false;}}
-function anthropicHeaders(apiKey){return {"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01"};}
+function anthropicHeaders(apiKey){return {"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"};}
 function anthropicEndpoint(baseUrl){const base=cleanBase(baseUrl);return base.endsWith("/v1")?base+"/messages":base+"/v1/messages";}
 function anthropicSystem(messages){return messages.filter(m=>m.role==="system").map(m=>typeof m.content==="string"?m.content:"").join("\n\n");}
 function toAnthropicMessages(messages){return messages.filter(m=>m.role!=="system").map(m=>{if(m.role==="tool")return {role:"user",content:[{type:"tool_result",tool_use_id:m.tool_call_id,content:String(m.content??"")}]};if(m.role==="assistant"&&Array.isArray(m.tool_calls)){const blocks=[];if(typeof m.content==="string"&&m.content)blocks.push({type:"text",text:m.content});for(const call of m.tool_calls){let input={};try{input=JSON.parse(call.function?.arguments||"{}");}catch{}blocks.push({type:"tool_use",id:call.id,name:call.function?.name,input});}return {role:"assistant",content:blocks};}return {role:m.role==="assistant"?"assistant":"user",content:typeof m.content==="string"?m.content:JSON.stringify(m.content??"")};});}
