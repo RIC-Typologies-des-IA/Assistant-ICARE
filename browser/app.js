@@ -386,7 +386,7 @@ function renderBranchExplorer(){
  const canonical=state.turns.filter(turn=>!turn.experiment?.branchId);
  const maxColumns=Math.max(1,canonical.length,...branches.map(branch=>Number(branch.sourceIndex??branch.contextTurnIds?.length??0)+1+Math.max(1,state.turns.filter(turn=>turn.experiment?.branchId===branch.id).length)));
  const makeDot=(parent,{label,branchId="main",position=1,selectPosition=position,selectionCount=position,activeDot=false,turnId=null})=>{
-  const dot=document.createElement("button");dot.type="button";dot.className="branch-time-dot"+(activeDot?" is-current":"")+(selectedBranchNode?.turnId===turnId?" is-selected-node":"");dot.style.gridColumn=String(position);dot.title=label;dot.setAttribute("aria-label",label);dot.dataset.branchId=branchId;dot.dataset.selectionCount=String(selectionCount);dot.dataset.turnId=turnId||"";dot.dataset.turnId=turnId||"";
+  const dot=document.createElement("button");dot.type="button";dot.className="branch-time-dot"+(activeDot?" is-current":"")+(selectedBranchNode?.turnId===turnId?" is-selected-node":"");dot.style.gridColumn=String(position);dot.title=label;dot.setAttribute("aria-label",label);dot.dataset.branchId=branchId;dot.dataset.selectionCount=String(selectionCount);dot.dataset.turnId=turnId||"";
   dot.addEventListener("click",()=>{selectedBranchNode={branchId,turnId,label};updateDescendantDeleteControl();
    const activeBranch=branches.find(item=>item.id===active),activeParent=(activeBranch?.parentBranchId||"main")===branchId,activeLineage=activeParent?buildBranchReplayTimeline(state.turns,activeBranch):null;
    if(activeLineage&&position===activeLineage.sourceSelectionCount){showBranchHistory(activeLineage.sourceSelectionCount);tree.focus({preventScroll:true});return;}
