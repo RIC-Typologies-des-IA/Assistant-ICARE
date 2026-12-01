@@ -87,6 +87,28 @@ export async function initGatewayConfiguration({db,get,set,saveLegacy,loadScorin
  for(const service of SERVICES)$(routeIds[service]).addEventListener("change",e=>{config.routes[service]=e.target.value;});
  refresh();
  for(const service of SERVICES)$(routeIds[service]).value=config.routes[service];
+ Object.defineProperty(config,"reload",{enumerable:false,value:async()=>{
+  const saved=await get(db,"settings",KEY);
+  const fresh=normalise(saved);
+  for(let index=0;index<config.gateways.length;index++)Object.assign(config.gateways[index],fresh.gateways[index]);
+  Object.assign(config,{...fresh,gateways:config.gateways});
+  for(const g of config.gateways){
+   $("gateway-"+g.id+"-name").value=g.name;
+   $("gateway-"+g.id+"-url").value=g.url;
+   for(const service of SERVICES)$("gateway-"+g.id+"-"+service).checked=g.capabilities.includes(service);
+  }
+  $("direct-scoring-url").value=config.directScoringUrl;
+  $("direct-scoring-provider").value=config.directScoringProvider;
+  $("direct-scoring-base").value=config.directScoringBaseUrl;
+  const model=$("direct-scoring-model");
+  if(config.directScoringModel&&![...model.options].some(option=>option.value===config.directScoringModel))model.add(new Option(config.directScoringModel,config.directScoringModel));
+  model.value=config.directScoringModel;
+  $("custom-scoring-config").hidden=config.directScoringProvider!=="custom";
+  $("lemonade-scoring-config").hidden=config.directScoringProvider!=="lemonade";
+  $("direct-scoring-key").value=await loadScoringKey();
+  refresh();
+  for(const service of SERVICES)$(routeIds[service]).value=config.routes[service];
+ }});
  $("save-gateway-matrix").addEventListener("click",async()=>{
   const status=$("gateway-matrix-status");
   try{
