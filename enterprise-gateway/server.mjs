@@ -243,6 +243,18 @@ export function createGatewayServer(config, { fetchImpl = fetch } = {}) {
         return;
       }
 
+      if (req.method === "GET" && path === "/v1/icare/scoring/models" && config.scoring?.provider === "iajev") {
+        const apiKey = process.env[config.scoring.apiKeyEnv];
+        if (!apiKey) { json(res, 503, { error: { message: "The administrator has not configured the Jev API key." } }); return; }
+        const upstream = await fetchImpl(JEV_API + "/models", { headers: { Authorization: "Bearer " + apiKey }, signal: AbortSignal.timeout(config.limits?.timeoutMs || 90_000) });
+        const raw = await upstream.text(); let data;
+        try { data = JSON.parse(raw); } catch { json(res, 502, { error: { message: "Jev returned an invalid model catalogue." } }); return; }
+        if (!upstream.ok) { json(res, upstream.status, { error: { message: data?.error?.message || data?.message || "Jev model catalogue unavailable." } }); return; }
+        const entries = Array.isArray(data.models) ? data.models : Array.isArray(data.data) ? data.data : [];
+        const models = entries.filter(item => item && item.available === true).map(item => ({ id: String(item.id || item.model || ""), available: true, name: String(item.name || item.display_name || item.id || item.model || "") })).filter(item => item.id);
+        json(res, 200, { models }); return;
+      }
+
       if (req.method === "POST" && path === "/v1/icare/scoring") {
         const body = await readBody(req, config.limits?.maxJsonBytes || 2 * 1024 * 1024);
         let payload;
@@ -252,6 +264,12 @@ export function createGatewayServer(config, { fetchImpl = fetch } = {}) {
             payload.multi_label !== true || codes.length !== 5 || new Set(codes).size !== 5 ||
             ["I","C","A","R","E"].some(code => !codes.includes(code))) {
           json(res, 400, { error: { message: "A text and exactly five ICARE multilabel dimensions are required." } }); return;
+        }
+        if (config.scoring?.provider === "iajev") {
+          const result = await runIajevMultilabel(payload, config, fetchImpl);
+          const valid = result.scores && ["I", "C", "A", "R", "E"].every(code => Number.isFinite(result.scores[code]) && result.scores[code] >= 0 && result.scores[code] <= 1);
+          if (!valid) { json(res, 502, { error: { message: "Jev must return five independent ICARE scores between 0 and 1." } }); return; }
+          json(res, 200, result); return;
         }
         const endpoint = config.scoring?.endpointUrl;
         if (!endpoint) { json(res, 503, { error: { message: "No scoring endpoint is configured on this Gateway." } }); return; }
