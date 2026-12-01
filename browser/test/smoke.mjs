@@ -388,6 +388,7 @@ try{
   await page.locator("#transcription-preset").selectOption("");
   await page.locator("#transcription-base").fill("https://mock-provider.example/v1");
   await page.locator("#transcription-key").fill("test-secret");
+  await page.route("https://mock-provider.example/v1/models",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({data:Array.from({length:468},(_,index)=>({id:"catalog-model-"+String(index).padStart(4,"0"),name:"Test model "+index,created:1700000000+index,context_length:8192+index*1000}))})}));
   await page.locator("#load-transcription-models").click();
   await page.waitForFunction(()=>document.querySelectorAll("#transcription-model-list option").length===468||document.querySelector("#transcription-status").textContent.includes("Catalogue indisponible")||document.querySelector("#transcription-status").textContent.includes("Aucun modèle"));
   assert.equal(await page.locator("#transcription-model-list option").count(),468,"le catalogue audio générique doit charger 468 modèles ; statut : "+await page.locator("#transcription-status").textContent());
