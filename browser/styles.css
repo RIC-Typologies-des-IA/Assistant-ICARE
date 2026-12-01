@@ -1382,11 +1382,11 @@ html[data-theme="dark"] .trace-zoom-viewport.trace-step-focused{outline-color:#f
 /* Typed workflow graph editor — compact first iteration */
 .workflow-graph-controls{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin:.5rem 0}
 .workflow-graph-host[hidden],.workflow-graph-controls [hidden]{display:none!important}
-.workflow-graph-editor{border:1px solid var(--border-color, #888);border-radius:12px;padding:.65rem;background:var(--surface, transparent);margin:.5rem 0}
+.workflow-graph-host{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.workflow-graph-editor{width:100%;max-width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--border-color, #888);border-radius:12px;padding:.65rem;background:var(--surface, transparent);margin:.5rem 0}
 .workflow-graph-toolbar{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap}
 .workflow-node-palette{display:flex;gap:.4rem;flex-wrap:wrap}
 .workflow-graph-help{opacity:.8}
-.workflow-graph-canvas{position:relative;min-height:430px;min-width:850px;overflow:auto;background-image:radial-gradient(circle,var(--muted-color, #888) 1px,transparent 1px);background-size:12px 12px;border:1px solid var(--border-color, #888);border-radius:8px;margin-top:.6rem}
+.workflow-graph-canvas{position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:430px;overflow:auto;background-image:radial-gradient(circle,var(--muted-color, #888) 1px,transparent 1px);background-size:12px 12px;border:1px solid var(--border-color, #888);border-radius:8px;margin-top:.6rem}
 .workflow-graph-edges{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .workflow-graph-edge{fill:none;stroke:var(--accent-color, #6389b8);stroke-width:2.5;opacity:.85}
 .workflow-graph-node{position:absolute;width:210px;min-height:112px;z-index:1;border:1px solid var(--border-color, #888);border-radius:9px;background:var(--card-bg, Canvas);color:var(--text-color, CanvasText);box-shadow:0 2px 6px #0002;touch-action:none;cursor:grab}

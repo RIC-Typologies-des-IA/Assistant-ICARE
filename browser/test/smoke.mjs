@@ -92,6 +92,25 @@ try{
   assert.equal(await page.locator("#laboratory-workflow-graph").isVisible(),true,"la vue graphique du workflow doit être affichée");
   assert.equal(await page.locator("#laboratory-editor").isVisible(),false,"l’éditeur texte ne doit pas remplacer la vue graphique");
   assert.ok(await page.locator("#laboratory-workflow-graph .workflow-graph-node").count()>0,"les étapes du workflow doivent être visualisées graphiquement");
+  assert.equal(await page.locator("#laboratory-comments-sidebar").isVisible(),true,"la colonne de commentaires doit rester visible avec le workflow graphique");
+  await page.setViewportSize({width:1280,height:900});
+  const desktopWorkflowLayout=await page.evaluate(()=>{
+    const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+    return {graph:rect("#laboratory-workflow-graph"),canvas:rect("#laboratory-workflow-graph .workflow-graph-canvas"),document:rect(".laboratory-document-column"),comments:rect("#laboratory-comments-sidebar"),viewport:innerWidth};
+  });
+  assert.ok(desktopWorkflowLayout.graph.width>0&&desktopWorkflowLayout.canvas.width>0,"la zone graphique doit conserver une largeur exploitable");
+  assert.ok(desktopWorkflowLayout.graph.right<=desktopWorkflowLayout.document.right+1,"la zone graphique doit rester dans la colonne documentaire");
+  assert.ok(desktopWorkflowLayout.graph.right<desktopWorkflowLayout.comments.left,"la zone graphique ne doit pas déborder sur la colonne de commentaires : "+JSON.stringify(desktopWorkflowLayout));
+  assert.ok(desktopWorkflowLayout.canvas.right<=desktopWorkflowLayout.graph.right+1,"le canevas doit défiler à l’intérieur de la zone graphique, sans élargir son conteneur");
+  await page.setViewportSize({width:700,height:900});
+  await page.waitForTimeout(100);
+  const mobileWorkflowLayout=await page.evaluate(()=>{
+    const graph=document.querySelector("#laboratory-workflow-graph").getBoundingClientRect(),comments=document.querySelector("#laboratory-comments-sidebar").getBoundingClientRect();
+    return {graph:{left:graph.left,right:graph.right,top:graph.top,bottom:graph.bottom},comments:{left:comments.left,right:comments.right,top:comments.top,bottom:comments.bottom},viewport:innerWidth};
+  });
+  assert.ok(mobileWorkflowLayout.graph.right<=mobileWorkflowLayout.viewport+1,"la zone graphique doit rester dans la fenêtre en affichage étroit : "+JSON.stringify(mobileWorkflowLayout));
+  assert.ok(mobileWorkflowLayout.graph.bottom<=mobileWorkflowLayout.comments.top||mobileWorkflowLayout.comments.bottom<=mobileWorkflowLayout.graph.top,"les zones graphique et commentaires ne doivent pas se chevaucher en affichage étroit : "+JSON.stringify(mobileWorkflowLayout));
+  await page.setViewportSize({width:1280,height:900});
   assert.equal(await page.locator("#laboratory-mode-label").textContent(),"PERSONNALISATION LOCALE — active","l’ouverture de l’éditeur graphique doit activer le mode de personnalisation avant toute édition");
   await page.getByRole("button",{name:"Prompt système actif"}).click();
   assert.equal(await page.locator("#laboratory-prompt-library-list .laboratory-prompt-row strong").filter({hasText:"[ICARE]"}).count(),3,"les trois prompts ICARE doivent être intégrés à la bibliothèque unique, indépendamment des prompts personnels");
