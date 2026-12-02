@@ -401,7 +401,7 @@ try{
   await page.locator("#load-transcription-models").click();
   await page.waitForFunction(()=>document.querySelector("#transcription-status").textContent.includes("ASR FastFlowLM listé"));
   assert.equal(await page.locator("#transcription-model").inputValue(),"whisper-v3-turbo-FLM","Whisper v3 Turbo FastFlowLM doit être présélectionné");
-  assert.deepEqual(await page.locator("#transcription-models option").evaluateAll(options=>options.map(option=>option.value)),["whisper-v3-turbo-FLM","whisper-large-v3-FLM"],"les deux modèles ASR FastFlowLM doivent être listés, et les modèles whisper.cpp exclus");
+  assert.deepEqual(await page.locator("#transcription-models option").evaluateAll(options=>options.map(option=>option.value)),["whisper-large-v3-FLM","whisper-v3-turbo-FLM"],"les deux modèles ASR FastFlowLM doivent être listés, et les modèles whisper.cpp exclus");
   assert.deepEqual(await page.locator("#transcription-model-list option").evaluateAll(options=>options.map(option=>option.value)),["whisper-large-v3-FLM","whisper-v3-turbo-FLM"],"la liste visible doit présenter tous les modèles ASR compatibles");
   assert.ok((await page.locator("#transcription-status").textContent()).includes("vérifiez le couple ASR + D3 sur votre installation"),"l’interface doit distinguer la coexistence documentée et la validation matérielle D3");
   await page.locator("#transcription-model").fill("Whisper-Large-v3-Turbo");
