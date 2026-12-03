@@ -92,15 +92,17 @@ test("deleting a branch node removes the selected node and its whole descendant 
   {id:"p",parentBranchId:"main",sourceTurnId:"source",turnIds:["rp1","rp2"]},
   {id:"child",parentBranchId:"p",sourceTurnId:"p1",turnIds:["rc1","rc2"]},
   {id:"grand",parentBranchId:"child",sourceTurnId:"child1",turnIds:["rg1"]},
-  {id:"sibling",parentBranchId:"p",sourceTurnId:"p1",turnIds:["rs1"]}
- ],runs:[{id:"rp1",branchId:"p"},{id:"rp2",branchId:"p"},{id:"rc1",branchId:"child"},{id:"rc2",branchId:"child"},{id:"rg1",branchId:"grand"},{id:"rs1",branchId:"sibling"}],activeBranchId:"grand"};
+  {id:"sibling",parentBranchId:"p",sourceTurnId:"p1",turnIds:["rs1"]},
+  {id:"prior",parentBranchId:"p",sourceTurnId:"source",turnIds:["rp0"]}
+ ],runs:[{id:"rp0",branchId:"prior"},{id:"rp1",branchId:"p"},{id:"rp2",branchId:"p"},{id:"rc1",branchId:"child"},{id:"rc2",branchId:"child"},{id:"rg1",branchId:"grand"},{id:"rs1",branchId:"sibling"}],activeBranchId:"grand"};
  const result=removeConversationSubtree(state,{branchId:"p",turnId:"p1",turns});
  assert.deepEqual(new Set(result.removedTurnIds),new Set(["p1","p2","child1","child2","grand1","sibling1"]));
  assert.deepEqual(new Set(result.removedBranchIds),new Set(["child","grand","sibling"]));
  assert.deepEqual(new Set(result.removedRunIds),new Set(["rp1","rp2","rc1","rc2","rg1","rs1"]));
- assert.deepEqual(result.state.branches.map(x=>x.id),["p"]);
- assert.deepEqual(result.state.branches[0].turnIds,[]);
- assert.deepEqual(result.state.runs.map(x=>x.id),[]);
+ assert.deepEqual(new Set(result.state.branches.map(x=>x.id)),new Set(["p","prior"]));
+ assert.deepEqual(result.state.branches.find(x=>x.id==="p").turnIds,[]);
+ assert.deepEqual(result.state.branches.find(x=>x.id==="prior").turnIds,["rp0"]);
+ assert.deepEqual(result.state.runs.map(x=>x.id),["rp0"]);
  assert.equal(result.state.activeBranchId,"p");
 });
 
