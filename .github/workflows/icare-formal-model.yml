@@ -25,6 +25,7 @@ jobs:
   tlc:
     name: TLC finite-state verification
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -36,6 +37,12 @@ jobs:
           curl --fail --location --silent --show-error \
             https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar \
             --output /tmp/tla2tools.jar
+      - name: Check recursive selected-node deletion
+        run: |
+          java -cp /tmp/tla2tools.jar tlc2.TLC \
+            -workers 2 \
+            -config spec/ICAREConversationDeletion.cfg \
+            spec/ICAREConversationDeletion.tla
       - name: Check project access invariants
         run: |
           java -cp /tmp/tla2tools.jar tlc2.TLC \
@@ -48,9 +55,3 @@ jobs:
             -workers 2 \
             -config spec/ICAREConversationForests.cfg \
             spec/ICAREConversationForests.tla
-      - name: Check recursive selected-node deletion
-        run: |
-          java -cp /tmp/tla2tools.jar tlc2.TLC \
-            -workers 2 \
-            -config spec/ICAREConversationDeletion.cfg \
-            spec/ICAREConversationDeletion.tla
