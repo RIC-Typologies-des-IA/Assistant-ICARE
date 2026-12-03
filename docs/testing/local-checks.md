@@ -7,7 +7,7 @@ Le script `scripts/check-local.sh` reproduit les contrôles des workflows GitHub
 - Linux ou macOS avec Bash.
 - Node.js **24 ou supérieur** et npm.
 - Python 3 (validation JSON).
-- Java 21 recommandé pour TLC.
+- Java 21 ou supérieur pour TLC.
 - `curl` pour télécharger automatiquement TLA+ tools 1.8.0 si le JAR n'est pas déjà présent.
 - Nix avec la prise en charge des flakes pour reproduire le job de construction de la VM.
 - Pour Chromium, les bibliothèques système attendues par Playwright. Sur une machine Linux vierge, `npx playwright install --with-deps chromium` peut être nécessaire (cette commande peut demander les droits administrateur).
