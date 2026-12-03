@@ -188,7 +188,7 @@ formal_checks() {
 
 nix_vm_build() {
   need nix
-  nix build --no-link .#nixosConfigurations.icare-vm.config.system.build.vm
+  nix --extra-experimental-features "nix-command flakes" build --no-link .#nixosConfigurations.icare-vm.config.system.build.vm
 }
 
 if ((!SKIP_BROWSER)); then
