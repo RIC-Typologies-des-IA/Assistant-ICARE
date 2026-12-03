@@ -623,6 +623,50 @@ try{
   await page.waitForFunction(async()=>{const request=indexedDB.open("icare-browser");return await new Promise(resolve=>{request.onerror=()=>resolve(false);request.onsuccess=()=>{const db=request.result,tx=db.transaction("turns","readonly"),read=tx.objectStore("turns").getAll();read.onsuccess=()=>{const found=read.result.some(turn=>turn.user==="Bonjour ICARE"&&turn.assistant.startsWith("Réponse locale de test."));db.close();resolve(found);};read.onerror=()=>{db.close();resolve(false);};};});});
   const persistedTurns=await page.evaluate(readPersistedTurns);
   assert.ok(persistedTurns.some(turn=>turn.user==="Bonjour ICARE"&&turn.assistant.startsWith("Réponse locale de test.")&&turn.userScores?.I===.91&&turn.assistantScores?.I===.91),"les scores utilisateur et ICAR doivent être persistés séparément dans IndexedDB : "+JSON.stringify(persistedTurns));
+
+  // Parcours formel à deux niveaux : la sous-branche doit être le préfixe exact
+  // de sa branche parente jusqu'au nœud source, puis ses propres échanges.
+  await page.locator("#conversation-branch-select").selectOption(branchReplayId);
+  await page.waitForFunction(()=>document.querySelectorAll("#messages .message.user").length===2);
+  const parentRunId=persistedTurns.find(turn=>turn.experiment?.branchId===branchReplayId)?.id;
+  assert.ok(parentRunId,"le run parent doit être persisté avant de créer une sous-branche");
+  await page.locator("#messages .message.user").last().locator(".conversation-variant-create").click();
+  await page.locator("#experiment-lab-dialog").waitFor({state:"visible"});
+  await page.locator("#experiment-lab-name").fill("Sous-variante imbriquée");
+  await page.locator("#experiment-lab-scoring-mode").selectOption("none");
+  await page.locator("#experiment-lab-run").click();
+  await page.locator("#experiment-lab-dialog").waitFor({state:"hidden"});
+  await page.waitForFunction(()=>document.querySelector("#conversation-branch-select").options.length===5);
+  await page.waitForFunction(async()=>{const req=indexedDB.open("icare-browser");return await new Promise(resolve=>{req.onsuccess=()=>{const db=req.result,tx=db.transaction("turns","readonly"),get=tx.objectStore("turns").getAll();get.onsuccess=()=>{const ok=get.result.some(turn=>turn.experiment?.branchId&&turn.user==="Bonjour ICARE"&&turn.experiment?.branchId!==null&&turn.id!==null);db.close();resolve(ok);};get.onerror=()=>{db.close();resolve(false);};};req.onerror=()=>resolve(false);});});
+  const turnsWithNested=await page.evaluate(readPersistedTurns);
+  const nestedTurn=turnsWithNested.find(turn=>turn.experiment?.branchId&&! [branchReplayId,...runChoices.map(choice=>choice.branchId)].includes(turn.experiment.branchId)&&turn.id!==parentRunId);
+  const nestedBranchId=[...await page.locator("#conversation-branch-select option").evaluateAll(options=>options.map(option=>option.value))].find(id=>id!=="main"&&id!==branchReplayId&&id!==runChoices[1].branchId&&id!==runChoices[0].branchId);
+  assert.ok(nestedBranchId&&nestedTurn,"la branche imbriquée et son échange doivent être persistés");
+  await page.locator("#conversation-branch-select").selectOption(nestedBranchId);
+  await page.waitForFunction(()=>document.querySelectorAll("#messages .message.user").length===3);
+  assert.deepEqual(await page.locator("#messages .message.user").evaluateAll(nodes=>nodes.map(node=>node.dataset.turnId)),[persistedTurns.find(turn=>!turn.experiment?.branchId)?.id,parentRunId,nestedTurn.id],"la sous-branche doit rejouer exactement le préfixe parent puis son propre échange");
+  const parentNode=page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"] .branch-time-dot[data-turn-id="'+parentRunId+'"]');
+  await parentNode.click();
+  assert.equal(await page.locator("#conversation-branch-select").inputValue(),branchReplayId,"le nœud parent doit ouvrir la branche parente");
+  assert.equal(await page.locator("#messages .message.user").last().getAttribute("data-turn-id"),parentRunId,"le nœud parent doit rester sélectionnable sans basculer sur sa sous-branche");
+  const originalNode=page.locator('.branch-lane-root .branch-time-dot[data-turn-id="'+persistedTurns.find(turn=>!turn.experiment?.branchId)?.id+'"]');
+  await originalNode.click();
+  assert.equal(await page.locator("#conversation-branch-select").inputValue(),"main","le nœud original doit rester sélectionnable depuis une sous-branche active");
+  assert.equal(await page.locator("#messages .message.user").last().getAttribute("data-turn-id"),persistedTurns.find(turn=>!turn.experiment?.branchId)?.id,"le nœud original doit afficher le message original exact");
+  const nestedNode=page.locator('.branch-lane[data-branch-id="'+nestedBranchId+'"] .branch-time-dot[data-turn-id="'+nestedTurn.id+'"]');
+  await nestedNode.click();
+  assert.equal(await page.locator("#conversation-branch-select").inputValue(),nestedBranchId,"le nœud enfant doit ouvrir sa propre branche");
+  assert.equal(await page.locator("#messages .message.user").last().getAttribute("data-turn-id"),nestedTurn.id,"le nœud enfant doit afficher son propre échange");
+  await parentNode.click();
+  const deleteNested=page.locator("#branch-delete-descendants");
+  assert.equal(await deleteNested.isDisabled(),false,"un nœud parent avec sous-branche doit proposer la suppression des descendants");
+  await deleteNested.click();
+  assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("Sous-variante imbriquée")||message.includes("descendants")),"la suppression de la sous-branche doit être confirmée");
+  assert.equal(await page.locator('.branch-lane[data-branch-id="'+nestedBranchId+'"]').count(),0,"supprimer les descendants du nœud parent doit supprimer la sous-branche entière");
+  assert.equal(await page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"]').count(),1,"la branche parente doit être conservée");
+  await originalNode.click();
+  assert.equal(await page.locator("#conversation-branch-select").inputValue(),"main","après suppression, le nœud original doit toujours être navigable");
+
    const unscoredExperiment=persistedTurns.find(turn=>turn.experiment?.configurationSnapshot?.parameters?.scoring?.mode==="none");
    assert.ok(unscoredExperiment&&!unscoredExperiment.userScores&&!unscoredExperiment.assistantScores,"le chargement ne doit pas recalculer les scores d’une branche volontairement non scorée");
    const userOnlyExperiment=persistedTurns.find(turn=>turn.experiment?.configurationSnapshot?.parameters?.scoring?.mode==="user");
