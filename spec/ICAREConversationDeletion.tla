@@ -1,9 +1,11 @@
 ---------------- MODULE ICAREConversationDeletion ----------------
 EXTENDS Naturals, FiniteSets, TLC
 
-CONSTANTS Nodes, RootNode, ParentEdges, NoSelection
+CONSTANTS Nodes, RootNode, NodeA, NodeB, NodeC, NodeD, NodeE, NodeF, NoSelection
 
-ASSUME RootNode \in Nodes
+ParentEdges == {<<RootNode, NodeA>>, <<RootNode, NodeB>>, <<NodeA, NodeC>>, <<NodeA, NodeD>>, <<NodeC, NodeE>>, <<NodeB, NodeF>>}
+
+ASSUME {RootNode, NodeA, NodeB, NodeC, NodeD, NodeE, NodeF} = Nodes
 ASSUME NoSelection \notin Nodes
 
 Children(node) ==
