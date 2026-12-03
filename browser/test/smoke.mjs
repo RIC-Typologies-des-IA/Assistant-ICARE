@@ -650,7 +650,7 @@ try{
   const parentNode=page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"] .branch-time-dot[data-turn-id="'+parentRunId+'"]');
   await parentNode.click();
   assert.equal(await page.locator("#conversation-branch-select").inputValue(),branchReplayId,"le nœud parent doit ouvrir la branche parente");
-  assert.equal(await page.locator("#messages .message.user").last().getAttribute("data-turn-id"),parentRunId,"le nœud parent doit rester sélectionnable sans basculer sur sa sous-branche");
+  assert.equal(await page.locator("#messages .message.user").last().getAttribute("data-turn-id"),parentRunId,"le nœud parent doit être sélectionnable avant la suppression en cascade");
   const originalNode=page.locator('.branch-lane-root .branch-time-dot[data-turn-id="'+persistedTurns.find(turn=>!turn.experiment?.branchId)?.id+'"]');
   await originalNode.click();
   assert.equal(await page.locator("#conversation-branch-select").inputValue(),"main","le nœud original doit rester sélectionnable depuis une sous-branche active");
@@ -665,10 +665,10 @@ try{
   const deletionPreviewText=await page.locator("#branch-delete-descendants-status").textContent();
   assert.match(deletionPreviewText,/1 branche\(s\) à supprimer/,"le calcul de suppression doit identifier la sous-branche directement issue du nœud sélectionné : "+deletionPreviewText);
   await deleteNested.click();
-  assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("Sous-variante imbriquée")||message.includes("descendants")),"la suppression de la sous-branche doit être confirmée");
+  assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("tout son sous-arbre")),"la suppression du nœud sélectionné et de son sous-arbre doit être confirmée");
   await page.waitForFunction(id=>!document.querySelector('.branch-lane[data-branch-id="'+id+'"]'),nestedBranchId,{timeout:5000});
   assert.equal(await page.locator('.branch-lane[data-branch-id="'+nestedBranchId+'"]').count(),0,"supprimer les descendants du nœud parent doit supprimer la sous-branche entière");
-  assert.equal(await page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"]').count(),1,"la branche parente doit être conservée");
+  assert.equal(await page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"]').count(),1,"la branche parente doit être conservée");\n  assert.equal(await page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"] .branch-time-dot[data-turn-id="'+parentRunId+'"]').count(),0,"le nœud sélectionné doit lui-même avoir disparu");
   await originalNode.click();
   assert.equal(await page.locator("#conversation-branch-select").inputValue(),"main","après suppression, le nœud original doit toujours être navigable");
 
@@ -1151,7 +1151,7 @@ try{
     }
   }
   await assertBranchNodeNavigation();
-  // Une seule action depuis un nœud conserve ce nœud et supprime toutes ses branches descendantes.
+  // Une seule action supprime le nœud sélectionné et tout son sous-arbre.
   const branchLane=page.locator("#conversation-branch-tree .branch-lane:not(.branch-lane-root)").first();
   if(await branchLane.count()){
     const branchId=await branchLane.getAttribute("data-branch-id"),sourceTurnId=await branchLane.getAttribute("data-source-turn-id");
@@ -1162,8 +1162,8 @@ try{
       assert.equal(await deleteDescendants.isDisabled(),false,"la sélection du nœud source doit activer la suppression de ses descendants");
       await deleteDescendants.click();
       await page.waitForTimeout(100);
-      assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("descendants")),"la suppression des descendants doit être confirmée");
-      assert.equal(await page.locator("#conversation-branch-tree .branch-lane").evaluateAll((lanes,id)=>lanes.filter(lane=>lane.dataset.branchId===id).length,branchId),0,"la branche descendante doit disparaître après suppression depuis son nœud source");
+      assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("tout son sous-arbre")),"la suppression du nœud et de son sous-arbre doit être confirmée");
+      assert.equal(await page.locator("#conversation-branch-tree .branch-lane").evaluateAll((lanes,id)=>lanes.filter(lane=>lane.dataset.branchId===id).length,branchId),0,"la branche descendante doit disparaître après suppression du nœud source");\n      assert.equal(await page.locator("#conversation-branch-tree .branch-lane-root .branch-time-dot[data-turn-id=\\\""+sourceTurnId+"\\\"]").count(),0,"le nœud source sélectionné doit lui-même disparaître");
       await assertBranchNodeNavigation();
     }
   }
