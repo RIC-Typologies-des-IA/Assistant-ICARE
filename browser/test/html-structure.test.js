@@ -57,7 +57,7 @@ test("application delegates lineage and source-node navigation to the tested bra
   assert.ok(app.includes("shouldReturnToParentBranch(branch,selected,lineage.sourceIndex)"));
   assert.ok(app.includes("shouldResumeBranchOnForward(preferred,next,preferredLineage.sourceIndex)"));
   assert.ok(branchNavigation.includes("sourceSelectionCount:sourcePosition"));
-  assert.ok(branchNavigation.includes("selectionCount:sourcePosition+index+2"));
+  assert.ok(branchNavigation.includes("selectionCount:sourcePosition+index+1"));
 });
 
 test("aborted variants expose a visible non-selectable marker", () => {
