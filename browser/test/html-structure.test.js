@@ -48,7 +48,7 @@ test("conversation tree is focusable and is the only replay navigation control",
 test("application delegates lineage and source-node navigation to the tested branch model", () => {
   assert.ok(app.includes("buildBranchReplayTimeline(state.turns,branch).turns"));
   assert.ok(app.includes("resolveBranchReplayTimeline(turns,branch,state.experimentState?.branches||[])"));
-  assert.ok(app.includes("activeLineage.sourceSelectionCount"));
+  assert.ok(app.includes("lineage.sourceIndex"),"les frontières de navigation doivent être dérivées du modèle de lignée");
   assert.ok(app.includes("laneTurns.findIndex(turn=>turn.id===turnId)"),"la sélection doit être résolue par identifiant de tour, pas par position visuelle");
   assert.ok(!app.includes("activeParent&&activeBranch?.sourceTurnId===turnId"),"un clic sur la source originale ne doit jamais être redirigé vers la variante active");
   assert.ok(!app.includes("kind:\"fork\""));
