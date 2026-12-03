@@ -37,21 +37,50 @@ export function getExperimentLineage(state,branchId){const next=createExperiment
 export function compareExperimentRuns(left,right){if(!left||!right)throw Error("Deux exécutions sont nécessaires.");const delta=side=>Object.fromEntries(["I","C","A","R","E"].map(key=>[key,(Number(right.scores?.[side]?.[key]??right.scores?.[key])||0)-(Number(left.scores?.[side]?.[key]??left.scores?.[key])||0)]));return {sameSource:left.sourceTurnId===right.sourceTurnId,sameMessage:left.userMessage===right.userMessage,assistantChanged:left.assistantMessage!==right.assistantMessage,configurationIds:[left.configurationId||null,right.configurationId||null],scoreDelta:delta("user"),assistantScoreDelta:delta("assistant")};}
 
 
-export function removeExperimentDescendants(state,{branchId="main",turnId,turns=[]}={}){
+/**
+ * The single conversation-node deletion operation.
+ * Removes the selected node, all later nodes in its lane, and every branch
+ * rooted at any removed node (recursively, including all of their turns/runs).
+ * Earlier ancestors and forks sourced before the selected node are preserved.
+ */
+export function removeConversationSubtree(state,{branchId="main",turnId,turns=[]}={}){
  const next=createExperimentState(state),selectedTurn=turns.find(turn=>turn.id===turnId);
  if(!selectedTurn)throw Error("Nœud de conversation introuvable.");
- const selectedBranchId=branchId||"main",ownTurns=selectedBranchId==="main"?turns.filter(turn=>!turn.experiment?.branchId):turns.filter(turn=>turn.experiment?.branchId===selectedBranchId);
+ const selectedBranchId=branchId||"main";
+ const ownTurns=selectedBranchId==="main"
+  ?turns.filter(turn=>!turn.experiment?.branchId)
+  :turns.filter(turn=>turn.experiment?.branchId===selectedBranchId);
  const selectedIndex=ownTurns.findIndex(turn=>turn.id===turnId);
  if(selectedIndex<0)throw Error("Le nœud sélectionné n’appartient pas à cette branche.");
- const removedTurnIds=new Set(ownTurns.slice(selectedIndex+1).map(turn=>turn.id)),removedBranchIds=new Set(),removedRunIds=new Set();
  const selectedBranch=selectedBranchId==="main"?null:next.branches.find(branch=>branch.id===selectedBranchId);
  if(selectedBranchId!=="main"&&!selectedBranch)throw Error("Branche expérimentale introuvable.");
- if(selectedBranch){for(const runId of (selectedBranch.turnIds||[]).slice(selectedIndex+1))removedRunIds.add(runId);selectedBranch.turnIds=(selectedBranch.turnIds||[]).slice(0,selectedIndex+1);}
+
+ // A lane is linear. Deleting a node removes that node and its complete suffix.
+ const removedTurnIds=new Set(ownTurns.slice(selectedIndex).map(turn=>turn.id));
+ const removedRunIds=new Set();
+ if(selectedBranch){
+  for(const runId of (selectedBranch.turnIds||[]).slice(selectedIndex))removedRunIds.add(runId);
+  selectedBranch.turnIds=(selectedBranch.turnIds||[]).slice(0,selectedIndex);
+ }
+
+ // Every fork whose source is removed is part of the deleted subtree.
+ // Descendants of those forks are removed regardless of their own source point.
+ const removedBranchIds=new Set();
  let changed=true;
- while(changed){changed=false;for(const branch of next.branches){if(removedBranchIds.has(branch.id))continue;const sourcedFromRemoved=branch.sourceTurnId===turnId||removedTurnIds.has(branch.sourceTurnId);const parentRemoved=removedBranchIds.has(branch.parentBranchId||"main");if(sourcedFromRemoved||parentRemoved){removedBranchIds.add(branch.id);changed=true;}}}
+ while(changed){
+  changed=false;
+  for(const branch of next.branches){
+   if(removedBranchIds.has(branch.id))continue;
+   const sourceRemoved=removedTurnIds.has(branch.sourceTurnId);
+   const parentRemoved=removedBranchIds.has(branch.parentBranchId||"main");
+   if(sourceRemoved||parentRemoved){removedBranchIds.add(branch.id);changed=true;}
+  }
+ }
  for(const turn of turns)if(removedBranchIds.has(turn.experiment?.branchId))removedTurnIds.add(turn.id);
  for(const run of next.runs)if(removedBranchIds.has(run.branchId)||removedRunIds.has(run.id))removedRunIds.add(run.id);
- next.branches=next.branches.filter(branch=>!removedBranchIds.has(branch.id));next.runs=next.runs.filter(run=>!removedRunIds.has(run.id));
+
+ next.branches=next.branches.filter(branch=>!removedBranchIds.has(branch.id));
+ next.runs=next.runs.filter(run=>!removedRunIds.has(run.id));
  if(removedBranchIds.has(next.activeBranchId))next.activeBranchId=selectedBranchId;
  return {state:next,removedTurnIds:[...removedTurnIds],removedBranchIds:[...removedBranchIds],removedRunIds:[...removedRunIds],selectedIndex};
 }
