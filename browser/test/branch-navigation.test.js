@@ -100,7 +100,7 @@ test("deleting a branch node removes the selected node and its whole descendant 
  assert.deepEqual(new Set(result.removedRunIds),new Set(["rp1","rp2","rc1","rc2","rg1","rs1"]));
  assert.deepEqual(result.state.branches.map(x=>x.id),["p"]);
  assert.deepEqual(result.state.branches[0].turnIds,[]);
- assert.deepEqual(result.state.runs.map(x=>x.id),["rp1"]);
+ assert.deepEqual(result.state.runs.map(x=>x.id),[]);
  assert.equal(result.state.activeBranchId,"p");
 });
 
