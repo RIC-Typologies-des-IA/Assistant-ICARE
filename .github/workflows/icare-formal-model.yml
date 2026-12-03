@@ -6,7 +6,9 @@ on:
       - "spec/ICAREProjectAccess.tla"
       - "spec/ICAREProjectAccess.cfg"
       - "spec/ICAREConversationForests.tla"
-      - "spec/ICAREConversationForests.cfg"\n      - "spec/ICAREConversationDeletion.tla"\n      - "spec/ICAREConversationDeletion.cfg"
+      - "spec/ICAREConversationForests.cfg"
+      - "spec/ICAREConversationDeletion.tla"
+      - "spec/ICAREConversationDeletion.cfg"
       - ".github/workflows/icare-formal-model.yml"
   push:
     branches: [main]
@@ -15,6 +17,8 @@ on:
       - "spec/ICAREProjectAccess.cfg"
       - "spec/ICAREConversationForests.tla"
       - "spec/ICAREConversationForests.cfg"
+      - "spec/ICAREConversationDeletion.tla"
+      - "spec/ICAREConversationDeletion.cfg"
       - ".github/workflows/icare-formal-model.yml"
 
 jobs:
@@ -44,3 +48,9 @@ jobs:
             -workers 2 \
             -config spec/ICAREConversationForests.cfg \
             spec/ICAREConversationForests.tla
+      - name: Check recursive selected-node deletion
+        run: |
+          java -cp /tmp/tla2tools.jar tlc2.TLC \
+            -workers 2 \
+            -config spec/ICAREConversationDeletion.cfg \
+            spec/ICAREConversationDeletion.tla
