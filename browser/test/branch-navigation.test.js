@@ -87,7 +87,7 @@ test("deleting a main-lane node removes that node, its suffix, and every fork ro
 });
 
 test("deleting a branch node removes the selected node and its whole descendant subtree but preserves its parent and earlier sibling forks",()=>{
- const turns=[turn("m0"),turn("source"),turn("p1","p"),turn("p2","p"),turn("child1","child"),turn("child2","child"),turn("sibling1","sibling"),turn("grand1","grand")];
+ const turns=[turn("m0"),turn("source"),turn("p1","p"),turn("p2","p"),turn("child1","child"),turn("child2","child"),turn("sibling1","sibling"),turn("grand1","grand"),turn("prior1","prior")];
  const state={branches:[
   {id:"p",parentBranchId:"main",sourceTurnId:"source",turnIds:["rp1","rp2"]},
   {id:"child",parentBranchId:"p",sourceTurnId:"p1",turnIds:["rc1","rc2"]},
