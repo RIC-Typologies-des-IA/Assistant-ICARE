@@ -8,7 +8,8 @@ export function buildBranchReplayTimeline(turns, branch) {
   const source = branch.sourceTurnId ? byId.get(branch.sourceTurnId) : null;
   const ownTurns = allTurns.filter(turn => turn.experiment?.branchId === branch.id);
   const lineage = [...context, ...(source && !context.some(turn => turn.id === source.id) ? [source] : []), ...ownTurns];
-  const sourceIndex = Math.max(0, Number(branch.sourceIndex ?? context.length) || 0);
+  // sourceIndex is a creation-time offset; surviving context IDs are authoritative.
+  const sourceIndex = context.length;
   const sourcePosition = sourceIndex + 1;
   const variantNodes = ownTurns.map((turn, index) => ({
     turn,
@@ -26,14 +27,14 @@ export function buildBranchReplayTimeline(turns, branch) {
   };
 }
 
-export function shouldReturnToParentBranch(branch, selectedCount) {
+export function shouldReturnToParentBranch(branch, selectedCount, resolvedSourceIndex = null) {
   if (!branch) return false;
-  const sourceIndex = Math.max(0, Number(branch.sourceIndex ?? branch.contextTurnIds?.length ?? 0) || 0);
+  const sourceIndex = Math.max(0, Number(resolvedSourceIndex ?? branch.contextTurnIds?.length ?? branch.contextTurns?.length ?? 0) || 0);
   return Number(selectedCount) <= sourceIndex;
 }
 
-export function shouldResumeBranchOnForward(branch, selectedCount) {
+export function shouldResumeBranchOnForward(branch, selectedCount, resolvedSourceIndex = null) {
   if (!branch) return false;
-  const sourceIndex = Math.max(0, Number(branch.sourceIndex ?? branch.contextTurnIds?.length ?? 0) || 0);
+  const sourceIndex = Math.max(0, Number(resolvedSourceIndex ?? branch.contextTurnIds?.length ?? branch.contextTurns?.length ?? 0) || 0);
   return Number(selectedCount) >= sourceIndex + 1;
 }
