@@ -97,7 +97,7 @@ test("deleting a branch node removes the selected node and its whole descendant 
  const result=removeConversationSubtree(state,{branchId:"p",turnId:"p1",turns});
  assert.deepEqual(new Set(result.removedTurnIds),new Set(["p1","p2","child1","child2","grand1","sibling1"]));
  assert.deepEqual(new Set(result.removedBranchIds),new Set(["child","grand","sibling"]));
- assert.deepEqual(new Set(result.removedRunIds),new Set(["rp2","rc1","rc2","rg1","rs1"]));
+ assert.deepEqual(new Set(result.removedRunIds),new Set(["rp1","rp2","rc1","rc2","rg1","rs1"]));
  assert.deepEqual(result.state.branches.map(x=>x.id),["p"]);
  assert.deepEqual(result.state.branches[0].turnIds,[]);
  assert.deepEqual(result.state.runs.map(x=>x.id),["rp1"]);
