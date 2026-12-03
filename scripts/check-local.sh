@@ -174,6 +174,12 @@ formal_checks() {
       https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar \
       --output "$jar"
   fi
+  local java_version
+  java_version="$(java -XshowSettings:properties -version 2>&1 | awk -F' = ' '/java.specification.version/{print $2; exit}')"
+  if [[ ! "$java_version" =~ ^[0-9]+$ ]] || ((java_version < 21)); then
+    echo "Java 21 ou supérieur est requis pour TLC (version détectée : $java_version)." >&2
+    return 1
+  fi
   java -version
   java -cp "$jar" tlc2.TLC -workers 2 -config spec/ICAREConversationDeletion.cfg spec/ICAREConversationDeletion.tla
   java -cp "$jar" tlc2.TLC -workers 2 -config spec/ICAREProjectAccess.cfg spec/ICAREProjectAccess.tla
