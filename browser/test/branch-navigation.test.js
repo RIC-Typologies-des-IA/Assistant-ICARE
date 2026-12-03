@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildBranchReplayTimeline, shouldReturnToParentBranch, shouldResumeBranchOnForward } from "../branch-navigation.js";
+import { buildBranchReplayTimeline, validateBranchGraph, shouldReturnToParentBranch, shouldResumeBranchOnForward } from "../branch-navigation.js";
 import { removeExperimentBranchSubtree, removeExperimentLeafRun, removeExperimentDescendants } from "../experiments.js";
 
 const turn = (id, branchId = null) => ({ id, experiment: branchId ? { branchId } : null });
@@ -43,7 +43,8 @@ test("aborted branch retains its selectable source and displays a non-selectable
 test("nested branch replay uses the parent branch message as its source", () => {
   const turns = [turn("root"), turn("parent-source"), turn("parent-run", "parent"), turn("child-run", "child")];
   const branch = { id: "child", sourceTurnId: "parent-run", sourceIndex: 2, contextTurnIds: ["root", "parent-source"], parentBranchId: "parent" };
-  const timeline = buildBranchReplayTimeline(turns, branch);
+  const branches=[{id:"parent",parentBranchId:"main",sourceTurnId:"parent-source",contextTurnIds:["root"]},branch];
+  const timeline = buildBranchReplayTimeline(turns, branch, branches);
   assert.deepEqual(timeline.turns.map(item => item.id), ["root", "parent-source", "parent-run", "child-run"]);
   assert.equal(timeline.sourceSelectionCount, 3);
   assert.equal(timeline.variantNodes[0].selectionCount, 4);
@@ -109,4 +110,35 @@ test("deleted context turns cannot leave a stale source boundary or replay offse
  assert.equal(shouldReturnToParentBranch(branch,1,timeline.sourceIndex),true);
  assert.equal(shouldReturnToParentBranch(branch,2,timeline.sourceIndex),false);
  assert.equal(shouldResumeBranchOnForward(branch,2,timeline.sourceIndex),true);
+});
+
+
+test("formal lineage derives nested context from the parent prefix, not stale cached offsets or context IDs",()=>{
+ const turns=[turn("m1"),turn("m2"),turn("p1","parent"),turn("p2","parent"),turn("c1","child")];
+ const parent={id:"parent",parentBranchId:"main",sourceTurnId:"m2",sourceIndex:99,contextTurnIds:["stale-id"]};
+ const child={id:"child",parentBranchId:"parent",sourceTurnId:"p1",sourceIndex:0,contextTurnIds:["wrong-context"]};
+ const graph=validateBranchGraph(turns,[parent,child]);
+ assert.deepEqual(graph.get("parent").turns.map(x=>x.id),["m1","m2","p1","p2"]);
+ assert.deepEqual(graph.get("child").turns.map(x=>x.id),["m1","m2","p1","c1"]);
+ assert.equal(graph.get("child").sourceIndex,2);
+ assert.equal(graph.get("child").sourceSelectionCount,3);
+ assert.deepEqual(graph.get("child").variantNodes.map(x=>[x.turn.id,x.selectionCount]),[["c1",4]]);
+});
+
+test("a main-lane source node remains a main-lane selection even while its variant is active",()=>{
+ const turns=[turn("root"),turn("source"),turn("variant","v1")];
+ const branch={id:"v1",parentBranchId:"main",sourceTurnId:"source",contextTurnIds:["root"]};
+ const main=turns.filter(x=>!x.experiment?.branchId);
+ const clicked=main.findIndex(x=>x.id==="source");
+ assert.equal(clicked+1,2);
+ assert.equal(buildBranchReplayTimeline(turns,branch,[branch]).turns[clicked].id,"source");
+});
+
+test("formal graph validation rejects orphan sources, missing parents and cycles",()=>{
+ assert.throws(()=>validateBranchGraph([turn("root")],[{id:"orphan",parentBranchId:"main",sourceTurnId:"missing"}]),/message source/);
+ const turns=[turn("root"),turn("p","parent"),turn("c","child")];
+ const parent={id:"parent",parentBranchId:"child",sourceTurnId:"c"};
+ const child={id:"child",parentBranchId:"parent",sourceTurnId:"p"};
+ assert.throws(()=>validateBranchGraph(turns,[parent,child]),/Cycle détecté/);
+ assert.throws(()=>validateBranchGraph([turn("root")],[{id:"child",parentBranchId:"missing",sourceTurnId:"root"}]),/parente introuvable/);
 });
