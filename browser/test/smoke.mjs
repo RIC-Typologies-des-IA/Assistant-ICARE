@@ -666,6 +666,7 @@ try{
   assert.match(deletionPreviewText,/1 branche\(s\) à supprimer/,"le calcul de suppression doit identifier la sous-branche directement issue du nœud sélectionné : "+deletionPreviewText);
   await deleteNested.click();
   assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("Sous-variante imbriquée")||message.includes("descendants")),"la suppression de la sous-branche doit être confirmée");
+  await page.waitForFunction(id=>!document.querySelector('.branch-lane[data-branch-id="'+id+'"]'),nestedBranchId,{timeout:5000});
   assert.equal(await page.locator('.branch-lane[data-branch-id="'+nestedBranchId+'"]').count(),0,"supprimer les descendants du nœud parent doit supprimer la sous-branche entière");
   assert.equal(await page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"]').count(),1,"la branche parente doit être conservée");
   await originalNode.click();
