@@ -637,10 +637,10 @@ try{
   await page.locator("#experiment-lab-run").click();
   await page.locator("#experiment-lab-dialog").waitFor({state:"hidden"});
   await page.waitForFunction(()=>document.querySelector("#conversation-branch-select").options.length===5);
-  await page.waitForFunction(async()=>{const req=indexedDB.open("icare-browser");return await new Promise(resolve=>{req.onsuccess=()=>{const db=req.result,tx=db.transaction("turns","readonly"),get=tx.objectStore("turns").getAll();get.onsuccess=()=>{const ok=get.result.some(turn=>turn.experiment?.branchId&&turn.user==="Bonjour ICARE"&&turn.experiment?.branchId!==null&&turn.id!==null);db.close();resolve(ok);};get.onerror=()=>{db.close();resolve(false);};};req.onerror=()=>resolve(false);});});
+  await page.waitForFunction(()=>[...document.querySelectorAll("#conversation-branch-select option")].some(option=>option.textContent.includes("Sous-variante imbriquée")));
+  const nestedBranchId=await page.locator("#conversation-branch-select option").evaluateAll(options=>options.find(option=>option.textContent.includes("Sous-variante imbriquée"))?.value);
   const turnsWithNested=await page.evaluate(readPersistedTurns);
-  const nestedTurn=turnsWithNested.find(turn=>turn.experiment?.branchId&&! [branchReplayId,...runChoices.map(choice=>choice.branchId)].includes(turn.experiment.branchId)&&turn.id!==parentRunId);
-  const nestedBranchId=[...await page.locator("#conversation-branch-select option").evaluateAll(options=>options.map(option=>option.value))].find(id=>id!=="main"&&id!==branchReplayId&&id!==runChoices[1].branchId&&id!==runChoices[0].branchId);
+  const nestedTurn=turnsWithNested.find(turn=>turn.experiment?.branchId===nestedBranchId);
   assert.ok(nestedBranchId&&nestedTurn,"la branche imbriquée et son échange doivent être persistés");
   await page.locator("#conversation-branch-select").selectOption(nestedBranchId);
   await page.waitForFunction(()=>document.querySelectorAll("#messages .message.user").length===3);
