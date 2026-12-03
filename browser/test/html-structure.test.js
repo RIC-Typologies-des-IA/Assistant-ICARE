@@ -49,11 +49,12 @@ test("application delegates lineage and source-node navigation to the tested bra
   assert.ok(app.includes("buildBranchReplayTimeline(state.turns,branch).turns"));
   assert.ok(app.includes("selectedChildLineage.sourceSelectionCount"));
   assert.ok(app.includes("activeLineage.sourceSelectionCount"));
+  assert.ok(app.includes("parentTurns.findIndex(turn=>turn.id===turnId)"),"la sélection doit être résolue par identifiant de tour, pas par position visuelle");
   assert.ok(!app.includes("kind:\"fork\""));
   assert.ok(!app.includes("is-fork"));
   assert.ok(app.includes("lineage.variantNodes.forEach"));
-  assert.ok(app.includes("shouldReturnToParentBranch(branch,selected)"));
-  assert.ok(app.includes("shouldResumeBranchOnForward(preferred,next)"));
+  assert.ok(app.includes("shouldReturnToParentBranch(branch,selected,lineage.sourceIndex)"));
+  assert.ok(app.includes("shouldResumeBranchOnForward(preferred,next,preferredLineage.sourceIndex)"));
   assert.ok(branchNavigation.includes("sourceSelectionCount: sourceIndex + 1"));
   assert.ok(branchNavigation.includes("selectionCount: sourceIndex + index + 2"));
 });
