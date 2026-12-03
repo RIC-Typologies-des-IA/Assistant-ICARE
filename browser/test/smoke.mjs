@@ -645,6 +645,8 @@ try{
   await page.locator("#conversation-branch-select").selectOption(nestedBranchId);
   await page.waitForFunction(()=>document.querySelectorAll("#messages .message.user").length===3);
   assert.deepEqual(await page.locator("#messages .message.user").evaluateAll(nodes=>nodes.map(node=>node.dataset.turnId)),[persistedTurns.find(turn=>!turn.experiment?.branchId)?.id,parentRunId,nestedTurn.id],"la sous-branche doit rejouer exactement le préfixe parent puis son propre échange");
+  const nestedLaneInfo=await page.locator('.branch-lane[data-branch-id="'+nestedBranchId+'"]').evaluate(el=>({sourceTurnId:el.dataset.sourceTurnId,parentLaneId:el.parentElement.closest(".branch-lane")?.dataset.branchId||"main"}));
+  assert.deepEqual(nestedLaneInfo,{sourceTurnId:parentRunId,parentLaneId:branchReplayId},"la sous-branche doit être reliée au nœud et à la branche parent attendus");
   const parentNode=page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"] .branch-time-dot[data-turn-id="'+parentRunId+'"]');
   await parentNode.click();
   assert.equal(await page.locator("#conversation-branch-select").inputValue(),branchReplayId,"le nœud parent doit ouvrir la branche parente");
@@ -660,6 +662,8 @@ try{
   await parentNode.click();
   const deleteNested=page.locator("#branch-delete-descendants");
   assert.equal(await deleteNested.isDisabled(),false,"un nœud parent avec sous-branche doit proposer la suppression des descendants");
+  const deletionPreviewText=await page.locator("#branch-delete-descendants-status").textContent();
+  assert.match(deletionPreviewText,/1 branche\(s\) à supprimer/,"le calcul de suppression doit identifier la sous-branche directement issue du nœud sélectionné : "+deletionPreviewText);
   await deleteNested.click();
   assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("Sous-variante imbriquée")||message.includes("descendants")),"la suppression de la sous-branche doit être confirmée");
   assert.equal(await page.locator('.branch-lane[data-branch-id="'+nestedBranchId+'"]').count(),0,"supprimer les descendants du nœud parent doit supprimer la sous-branche entière");
