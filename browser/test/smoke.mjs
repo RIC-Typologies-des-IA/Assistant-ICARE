@@ -668,7 +668,8 @@ try{
   assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("tout son sous-arbre")),"la suppression du nœud sélectionné et de son sous-arbre doit être confirmée");
   await page.waitForFunction(id=>!document.querySelector('.branch-lane[data-branch-id="'+id+'"]'),nestedBranchId,{timeout:5000});
   assert.equal(await page.locator('.branch-lane[data-branch-id="'+nestedBranchId+'"]').count(),0,"supprimer les descendants du nœud parent doit supprimer la sous-branche entière");
-  assert.equal(await page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"]').count(),1,"la branche parente doit être conservée");\n  assert.equal(await page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"] .branch-time-dot[data-turn-id="'+parentRunId+'"]').count(),0,"le nœud sélectionné doit lui-même avoir disparu");
+  assert.equal(await page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"]').count(),1,"la branche parente doit être conservée");
+  assert.equal(await page.locator('.branch-lane[data-branch-id="'+branchReplayId+'"] .branch-time-dot[data-turn-id="'+parentRunId+'"]').count(),0,"le nœud sélectionné doit lui-même avoir disparu");
   await originalNode.click();
   assert.equal(await page.locator("#conversation-branch-select").inputValue(),"main","après suppression, le nœud original doit toujours être navigable");
 
@@ -1163,7 +1164,8 @@ try{
       await deleteDescendants.click();
       await page.waitForTimeout(100);
       assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("tout son sous-arbre")),"la suppression du nœud et de son sous-arbre doit être confirmée");
-      assert.equal(await page.locator("#conversation-branch-tree .branch-lane").evaluateAll((lanes,id)=>lanes.filter(lane=>lane.dataset.branchId===id).length,branchId),0,"la branche descendante doit disparaître après suppression du nœud source");\n      assert.equal(await page.locator("#conversation-branch-tree .branch-lane-root .branch-time-dot[data-turn-id=\\\""+sourceTurnId+"\\\"]").count(),0,"le nœud source sélectionné doit lui-même disparaître");
+      assert.equal(await page.locator("#conversation-branch-tree .branch-lane").evaluateAll((lanes,id)=>lanes.filter(lane=>lane.dataset.branchId===id).length,branchId),0,"la branche descendante doit disparaître après suppression du nœud source");
+      assert.equal(await page.locator('#conversation-branch-tree .branch-lane-root .branch-time-dot[data-turn-id="'+sourceTurnId+'"]').count(),0,"le nœud source sélectionné doit lui-même disparaître");
       await assertBranchNodeNavigation();
     }
   }
