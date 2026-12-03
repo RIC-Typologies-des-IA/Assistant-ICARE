@@ -361,7 +361,7 @@ function descendantDeletionPreview(){
 function updateDescendantDeleteControl(){
  const button=$("branch-delete-descendants"),status=$("branch-delete-descendants-status");if(!button||!status)return;
  if(!selectedBranchNode){button.disabled=true;status.textContent="Sélectionnez un nœud dans la timeline.";return;}
- try{const preview=descendantDeletionPreview(),count=preview.removedTurnIds.length,branches=preview.removedBranchIds.length;button.disabled=count===0&&branches===0;status.textContent=count+" échange(s) descendant(s) · "+branches+" branche(s) à supprimer.";button.title="Supprimer le nœud sélectionné et tous ses descendants.";}
+ try{const preview=descendantDeletionPreview(),count=preview.removedTurnIds.length,branches=preview.removedBranchIds.length;button.disabled=count===0&&branches===0;status.textContent=count+" nœud(s) à supprimer, sélection comprise · "+branches+" branche(s) descendante(s).";button.title="Supprimer le nœud sélectionné et tous ses descendants.";}
  catch(error){button.disabled=true;status.textContent=error.message;}
 }
 async function deleteConversationDescendants(){
@@ -374,8 +374,9 @@ async function deleteConversationDescendants(){
  state.experimentState=preview.state;state.turns=state.turns.filter(turn=>!removedIds.has(turn.id));
  const selectedBranchId=selectedBranchNode.branchId||"main";
  if(!state.experimentState.branches.some(item=>item.id===state.activeBranchId)&&state.activeBranchId!=="main"){state.activeBranchId=selectedBranchId;state.replayPreferredBranchId=selectedBranchId==="main"?null:selectedBranchId;}
- if(selectedBranchId==="main"){const canonical=state.turns.filter(turn=>!turn.experiment?.branchId),index=canonical.findIndex(turn=>turn.id===selectedBranchNode.turnId);replayMainTurnCount=index+1;replayBranchTurnCount=null;state.activeBranchId="main";state.replayPreferredBranchId=null;}
- else{state.activeBranchId=selectedBranchId;state.replayPreferredBranchId=selectedBranchId;replayBranchTurnCount=null;}
+ if(selectedBranchId==="main"){replayMainTurnCount=preview.selectedIndex;replayBranchTurnCount=null;state.activeBranchId="main";state.replayPreferredBranchId=null;}
+ else{state.activeBranchId=selectedBranchId;state.replayPreferredBranchId=selectedBranchId;replayBranchTurnCount=preview.selectedIndex;}
+ selectedBranchNode=null;
  renderExperimentBranches();renderConversation();renderScoringRadar();renderProjectTimeline();renderActiveConfigurationStatus();persistProjectNavigation();updateDescendantDeleteControl();
 }
 $("branch-delete-descendants")?.addEventListener("click",()=>deleteConversationDescendants().catch(error=>alert("Suppression impossible : "+error.message)));
