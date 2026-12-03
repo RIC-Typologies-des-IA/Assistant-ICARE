@@ -1081,6 +1081,22 @@ try{
     const bottomNode=await page.locator("#conversation-branch-tree .branch-time-dot.is-current").first().getAttribute("aria-label");
     assert.notEqual(topNode,bottomNode,"le repère de l'arbre doit suivre le défilement du dialogue");
   }
+  // Chaque point doit ouvrir l'échange qu'il représente, même après un replay précédent.
+  async function assertBranchNodeNavigation(){
+    const nodes=page.locator("#conversation-branch-tree .branch-time-dot:not(.is-empty)");
+    const total=await nodes.count();
+    for(let index=0;index<total;index++){
+      const node=nodes.nth(index),turnId=await node.getAttribute("data-turn-id");
+      await node.click();
+      await page.waitForFunction(expected=>{
+        const messages=[...document.querySelectorAll("#messages .message.user[data-turn-id]")];
+        return messages.at(-1)?.dataset.turnId===expected;
+      },turnId,{timeout:5000});
+      const actual=await page.locator("#messages .message.user[data-turn-id]").last().getAttribute("data-turn-id");
+      assert.equal(actual,turnId,"le point de branche doit afficher exactement son échange source : "+turnId);
+    }
+  }
+  await assertBranchNodeNavigation();
   // Une seule action depuis un nœud conserve ce nœud et supprime toutes ses branches descendantes.
   const branchLane=page.locator("#conversation-branch-tree .branch-lane:not(.branch-lane-root)").first();
   if(await branchLane.count()){
@@ -1094,6 +1110,7 @@ try{
       await page.waitForTimeout(100);
       assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("descendants")),"la suppression des descendants doit être confirmée");
       assert.equal(await page.locator("#conversation-branch-tree .branch-lane").evaluateAll((lanes,id)=>lanes.filter(lane=>lane.dataset.branchId===id).length,branchId),0,"la branche descendante doit disparaître après suppression depuis son nœud source");
+      await assertBranchNodeNavigation();
     }
   }
 
