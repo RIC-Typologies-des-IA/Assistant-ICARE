@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildBranchReplayTimeline, validateBranchGraph, shouldReturnToParentBranch, shouldResumeBranchOnForward } from "../branch-navigation.js";
-import { removeExperimentBranchSubtree, removeExperimentLeafRun, removeExperimentDescendants } from "../experiments.js";
+import { removeConversationSubtree } from "../experiments.js";
 
 const turn = (id, branchId = null) => ({ id, experiment: branchId ? { branchId } : null });
 const fixture = () => {
@@ -66,39 +66,66 @@ test("forward replay resumes the remembered branch exactly when it reaches the s
   assert.equal(shouldResumeBranchOnForward(branch, 4), true);
 });
 
-test("removing a branch removes its complete descendant subtree and runs",()=>{
+
+test("deleting a main-lane node removes that node, its suffix, and every fork rooted in that subtree",()=>{
+ const turns=[turn("m0"),turn("m1"),turn("m2"),turn("m3"),turn("p1","p"),turn("p2","p"),turn("c1","c"),turn("c2","c"),turn("g1","g"),turn("s1","s"),turn("e1","early")];
  const state={branches:[
-  {id:"parent",parentBranchId:"main",turnIds:["run-1"]},
-  {id:"child",parentBranchId:"parent",turnIds:["run-2"]},
-  {id:"sibling",parentBranchId:"main",turnIds:["run-3"]}
- ],runs:[
-  {id:"run-1",branchId:"parent"},{id:"run-2",branchId:"child"},{id:"run-3",branchId:"sibling"}
- ],activeBranchId:"child"};
- const result=removeExperimentBranchSubtree(state,"parent");
- assert.deepEqual(result.removedBranchIds,["parent","child"]);
- assert.deepEqual(result.removedRunIds,["run-1","run-2"]);
- assert.deepEqual(result.state.branches.map(branch=>branch.id),["sibling"]);
- assert.deepEqual(result.state.runs.map(run=>run.id),["run-3"]);
+  {id:"p",parentBranchId:"main",sourceTurnId:"m2",turnIds:["rp1","rp2"]},
+  {id:"c",parentBranchId:"p",sourceTurnId:"p1",turnIds:["rc1","rc2"]},
+  {id:"g",parentBranchId:"c",sourceTurnId:"c1",turnIds:["rg1"]},
+  {id:"s",parentBranchId:"main",sourceTurnId:"m1",turnIds:["rs1"]},
+  {id:"early",parentBranchId:"main",sourceTurnId:"m0",turnIds:["re1"]}
+ ],runs:[...["rp1","rp2"].map(id=>({id,branchId:"p"})),...["rc1","rc2"].map(id=>({id,branchId:"c"})),{id:"rg1",branchId:"g"},{id:"rs1",branchId:"s"},{id:"re1",branchId:"early"}],activeBranchId:"g"};
+ const result=removeConversationSubtree(state,{branchId:"main",turnId:"m1",turns});
+ assert.deepEqual(new Set(result.removedTurnIds),new Set(["m1","m2","m3","p1","p2","c1","c2","g1","s1"]));
+ assert.deepEqual(new Set(result.removedBranchIds),new Set(["p","c","g","s"]));
+ assert.deepEqual(new Set(result.removedRunIds),new Set(["rp1","rp2","rc1","rc2","rg1","rs1"]));
+ assert.deepEqual(result.state.branches.map(x=>x.id),["early"]);
+ assert.deepEqual(result.state.runs.map(x=>x.id),["re1"]);
  assert.equal(result.state.activeBranchId,"main");
-});
-test("only the terminal run of a branch can be removed as an isolated leaf",()=>{
- const state={branches:[{id:"branch",parentBranchId:"main",turnIds:["run-1","run-2"]}],runs:[{id:"run-1",branchId:"branch"},{id:"run-2",branchId:"branch"}]};
- assert.throws(()=>removeExperimentLeafRun(state,"branch","run-1"),/dernier nœud/);
- const result=removeExperimentLeafRun(state,"branch","run-2");
- assert.deepEqual(result.state.branches[0].turnIds,["run-1"]);
- assert.deepEqual(result.state.runs.map(run=>run.id),["run-1"]);
-});
-test("a run used as a child branch source cannot be deleted independently",()=>{
- const state={branches:[{id:"parent",parentBranchId:"main",turnIds:["run-1"]},{id:"child",parentBranchId:"parent",sourceTurnId:"run-1",turnIds:[]}],runs:[{id:"run-1",branchId:"parent"}]};
- assert.throws(()=>removeExperimentLeafRun(state,"parent","run-1","run-1"),/source/);
+ assert.equal(result.state.branches.some(x=>x.id==="early"),true);
 });
 
+test("deleting a branch node removes the selected node and its whole descendant subtree but preserves its parent and earlier sibling forks",()=>{
+ const turns=[turn("m0"),turn("source"),turn("p1","p"),turn("p2","p"),turn("child1","child"),turn("child2","child"),turn("sibling1","sibling"),turn("grand1","grand"),turn("prior1","prior")];
+ const state={branches:[
+  {id:"p",parentBranchId:"main",sourceTurnId:"source",turnIds:["rp1","rp2"]},
+  {id:"child",parentBranchId:"p",sourceTurnId:"p1",turnIds:["rc1","rc2"]},
+  {id:"grand",parentBranchId:"child",sourceTurnId:"child1",turnIds:["rg1"]},
+  {id:"sibling",parentBranchId:"p",sourceTurnId:"p1",turnIds:["rs1"]},
+  {id:"prior",parentBranchId:"p",sourceTurnId:"source",turnIds:["rp0"]}
+ ],runs:[{id:"rp0",branchId:"prior"},{id:"rp1",branchId:"p"},{id:"rp2",branchId:"p"},{id:"rc1",branchId:"child"},{id:"rc2",branchId:"child"},{id:"rg1",branchId:"grand"},{id:"rs1",branchId:"sibling"}],activeBranchId:"grand"};
+ const result=removeConversationSubtree(state,{branchId:"p",turnId:"p1",turns});
+ assert.deepEqual(new Set(result.removedTurnIds),new Set(["p1","p2","child1","child2","grand1","sibling1"]));
+ assert.deepEqual(new Set(result.removedBranchIds),new Set(["child","grand","sibling"]));
+ assert.deepEqual(new Set(result.removedRunIds),new Set(["rp1","rp2","rc1","rc2","rg1","rs1"]));
+ assert.deepEqual(new Set(result.state.branches.map(x=>x.id)),new Set(["p","prior"]));
+ assert.deepEqual(result.state.branches.find(x=>x.id==="p").turnIds,[]);
+ assert.deepEqual(result.state.branches.find(x=>x.id==="prior").turnIds,["rp0"]);
+ assert.deepEqual(result.state.runs.map(x=>x.id),["rp0"]);
+ assert.equal(result.state.activeBranchId,"p");
+});
 
-test("deleting descendants from a main node removes later messages and every fork rooted there or later",()=>{const turns=[turn("a"),turn("b"),turn("c"),turn("d"),turn("v1-1","v1"),turn("v1-2","v1"),turn("v2-1","v2"),turn("v3-1","v3"),turn("v4-1","v4")];const state={branches:[{id:"v1",parentBranchId:"main",sourceTurnId:"c",turnIds:["r1","r2"]},{id:"v2",parentBranchId:"v1",sourceTurnId:"v1-1",turnIds:["r3"]},{id:"v3",parentBranchId:"main",sourceTurnId:"b",turnIds:["r4"]},{id:"v4",parentBranchId:"main",sourceTurnId:"a",turnIds:["r5"]}],runs:[{id:"r1",branchId:"v1"},{id:"r2",branchId:"v1"},{id:"r3",branchId:"v2"},{id:"r4",branchId:"v3"},{id:"r5",branchId:"v4"}],activeBranchId:"v2"};const result=removeExperimentDescendants(state,{branchId:"main",turnId:"b",turns});assert.deepEqual(new Set(result.removedTurnIds),new Set(["c","d","v1-1","v1-2","v2-1","v3-1"]));assert.deepEqual(result.state.branches.map(x=>x.id),["v4"]);assert.deepEqual(result.state.runs.map(x=>x.id),["r5"]);assert.equal(result.state.activeBranchId,"main");});
+test("deleting a leaf removes the leaf itself, with no special deletion mode",()=>{
+ const turns=[turn("m0"),turn("source"),turn("p1","p"),turn("p2","p")];
+ const state={branches:[{id:"p",parentBranchId:"main",sourceTurnId:"source",turnIds:["rp1","rp2"]}],runs:[{id:"rp1",branchId:"p"},{id:"rp2",branchId:"p"}],activeBranchId:"p"};
+ const result=removeConversationSubtree(state,{branchId:"p",turnId:"p2",turns});
+ assert.deepEqual(result.removedTurnIds,["p2"]);
+ assert.deepEqual(result.removedRunIds,["rp2"]);
+ assert.deepEqual(result.state.branches[0].turnIds,["rp1"]);
+ assert.deepEqual(result.state.runs.map(x=>x.id),["rp1"]);
+});
 
-test("deleting descendants from a branch node preserves the selected branch and earlier inherited forks",()=>{const turns=[turn("a"),turn("source"),turn("v1-1","v1"),turn("v1-2","v1"),turn("v2-1","v2"),turn("v3-1","v3")];const state={branches:[{id:"v1",parentBranchId:"main",sourceTurnId:"source",turnIds:["r1","r2"]},{id:"v2",parentBranchId:"v1",sourceTurnId:"v1-1",turnIds:["r3"]},{id:"v3",parentBranchId:"v1",sourceTurnId:"source",turnIds:["r4"]}],runs:[{id:"r1",branchId:"v1"},{id:"r2",branchId:"v1"},{id:"r3",branchId:"v2"},{id:"r4",branchId:"v3"}],activeBranchId:"v2"};const result=removeExperimentDescendants(state,{branchId:"v1",turnId:"v1-1",turns});assert.deepEqual(new Set(result.removedTurnIds),new Set(["v1-2","v2-1"]));assert.deepEqual(result.state.branches.map(x=>x.id),["v1","v3"]);assert.deepEqual(result.state.branches.find(x=>x.id==="v1").turnIds,["r1"]);assert.deepEqual(result.state.runs.map(x=>x.id),["r1","r4"]);assert.equal(result.state.activeBranchId,"v1");});
-
-
+test("deleting the root node removes the entire conversation forest",()=>{
+ const turns=[turn("root"),turn("a","a"),turn("b","b")];
+ const state={branches:[{id:"a",parentBranchId:"main",sourceTurnId:"root",turnIds:["ra"]},{id:"b",parentBranchId:"a",sourceTurnId:"a",turnIds:["rb"]}],runs:[{id:"ra",branchId:"a"},{id:"rb",branchId:"b"}],activeBranchId:"b"};
+ const result=removeConversationSubtree(state,{branchId:"main",turnId:"root",turns});
+ assert.deepEqual(new Set(result.removedTurnIds),new Set(["root","a","b"]));
+ assert.deepEqual(new Set(result.removedBranchIds),new Set(["a","b"]));
+ assert.deepEqual(new Set(result.removedRunIds),new Set(["ra","rb"]));
+ assert.equal(result.state.branches.length,0);
+ assert.equal(result.state.runs.length,0);
+});
 test("deleted context turns cannot leave a stale source boundary or replay offset",()=>{
  const turns=[turn("kept-context"),turn("source"),turn("variant-1","v1"),turn("variant-2","v1")];
  const branch={id:"v1",sourceTurnId:"source",sourceIndex:4,contextTurnIds:["deleted-context","kept-context"]};
