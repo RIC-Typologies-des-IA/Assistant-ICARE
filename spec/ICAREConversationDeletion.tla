@@ -16,7 +16,7 @@ Reachable(frontier, seen) ==
   IF frontier = {}
   THEN seen
   ELSE
-    LET next == UNION {Children(node) : node \in frontier} \ seen
+    LET next == (UNION {Children(node) : node \in frontier}) \ seen
     IN Reachable(next, seen \cup next)
 
 Subtree(node) == Reachable({node}, {node})
