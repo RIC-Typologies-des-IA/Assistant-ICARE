@@ -11,7 +11,7 @@ import { initGatewayConfiguration } from "./gateway-config.js";
 import { scoreIcareMultilabel, listLemonadeScoringModels } from "./scoring.js";
 import { createLaboratory } from "./laboratory.js";
 import { mountWorkflowEditor } from "./workflow-editor.js";
-import { createExperimentState, createConfigurationSnapshot, createConversationBranch, recordExperimentRun, compareExperimentRuns, experimentStorageKey, remapExperimentState, removeExperimentDescendants } from "./experiments.js";
+import { createExperimentState, createConfigurationSnapshot, createConversationBranch, recordExperimentRun, compareExperimentRuns, experimentStorageKey, remapExperimentState, removeConversationSubtree } from "./experiments.js";
 import { executeWorkflow, DEFAULT_WORKFLOW, validateWorkflow, collectIncludedWorkflowContext } from "./workflow-engine.js";
 import { buildBranchReplayTimeline as resolveBranchReplayTimeline, shouldReturnToParentBranch, shouldResumeBranchOnForward } from "./branch-navigation.js";
 import { calculateScoreRadar, calculateExecutionRadar, SCORE_DIMENSIONS, backfillConversationScores } from "./scoring-radar.js";
@@ -356,12 +356,12 @@ async function persistConversationTreeMutation(nextExperimentState,removedTurns)
 }
 function descendantDeletionPreview(){
  if(!selectedBranchNode)return null;
- return removeExperimentDescendants(state.experimentState,{branchId:selectedBranchNode.branchId,turnId:selectedBranchNode.turnId,turns:state.turns});
+ return removeConversationSubtree(state.experimentState,{branchId:selectedBranchNode.branchId,turnId:selectedBranchNode.turnId,turns:state.turns});
 }
 function updateDescendantDeleteControl(){
  const button=$("branch-delete-descendants"),status=$("branch-delete-descendants-status");if(!button||!status)return;
  if(!selectedBranchNode){button.disabled=true;status.textContent="Sélectionnez un nœud dans la timeline.";return;}
- try{const preview=descendantDeletionPreview(),count=preview.removedTurnIds.length,branches=preview.removedBranchIds.length;button.disabled=count===0&&branches===0;status.textContent=count+" échange(s) descendant(s) · "+branches+" branche(s) à supprimer.";button.title="Conserver le nœud sélectionné et supprimer tous ses descendants.";}
+ try{const preview=descendantDeletionPreview(),count=preview.removedTurnIds.length,branches=preview.removedBranchIds.length;button.disabled=count===0&&branches===0;status.textContent=count+" échange(s) descendant(s) · "+branches+" branche(s) à supprimer.";button.title="Supprimer le nœud sélectionné et tous ses descendants.";}
  catch(error){button.disabled=true;status.textContent=error.message;}
 }
 async function deleteConversationDescendants(){
@@ -369,7 +369,7 @@ async function deleteConversationDescendants(){
  const preview=descendantDeletionPreview(),removedIds=new Set(preview.removedTurnIds),removedTurns=state.turns.filter(turn=>removedIds.has(turn.id));
  if(!removedTurns.length&&!preview.removedBranchIds.length)return;
  const label=selectedBranchNode.label||"nœud sélectionné";
- if(!window.confirm("Supprimer tous les descendants de « "+label+" » ?\n\n"+removedTurns.length+" échange(s) et "+preview.removedBranchIds.length+" branche(s) seront supprimés. Le nœud sélectionné sera conservé. Cette action est irréversible."))return;
+ if(!window.confirm("Supprimer « "+label+" » et tout son sous-arbre ?\n\n"+removedTurns.length+" nœud(s) de conversation et "+preview.removedBranchIds.length+" branche(s) seront supprimés, y compris le nœud sélectionné. Les ancêtres et les branches sœurs seront conservés. Cette action est irréversible."))return;
  await persistConversationTreeMutation(preview.state,removedTurns);
  state.experimentState=preview.state;state.turns=state.turns.filter(turn=>!removedIds.has(turn.id));
  const selectedBranchId=selectedBranchNode.branchId||"main";
