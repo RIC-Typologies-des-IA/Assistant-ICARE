@@ -388,10 +388,19 @@ function renderBranchExplorer(){
  const makeDot=(parent,{label,branchId="main",position=1,selectPosition=position,selectionCount=position,activeDot=false,turnId=null})=>{
   const dot=document.createElement("button");dot.type="button";dot.className="branch-time-dot"+(activeDot?" is-current":"")+(selectedBranchNode?.turnId===turnId?" is-selected-node":"");dot.style.gridColumn=String(position);dot.title=label;dot.setAttribute("aria-label",label);dot.dataset.branchId=branchId;dot.dataset.selectionCount=String(selectionCount);dot.dataset.turnId=turnId||"";
   dot.addEventListener("click",()=>{selectedBranchNode={branchId,turnId,label};updateDescendantDeleteControl();
-   const activeBranch=branches.find(item=>item.id===active),activeParent=(activeBranch?.parentBranchId||"main")===branchId,activeLineage=activeParent?buildBranchReplayTimeline(state.turns,activeBranch):null;
-   if(activeLineage&&position===activeLineage.sourceSelectionCount){showBranchHistory(activeLineage.sourceSelectionCount);tree.focus({preventScroll:true});return;}
-   if(branchId==="main"){state.replayPreferredBranchId=null;activateBranchExplorerNode("main",{focus:false});const targetTurns=Math.min(canonical.length,position);replaySnapshotIndex=null;replayMainTurnCount=targetTurns;renderConversation(targetTurns);renderScoringRadar(targetTurns);renderProjectTimeline();renderBranchExplorer();tree.focus({preventScroll:true});}
-   else{activateBranchExplorerNode(branchId,{focus:false});showBranchHistory(selectPosition);tree.focus({preventScroll:true});}
+   const activeBranch=branches.find(item=>item.id===active),activeParent=(activeBranch?.parentBranchId||"main")===branchId;
+   // Resolve the clicked node by its immutable turn ID, never by its visual grid column.
+   const parentBranch=branches.find(item=>item.id===branchId);
+   const parentTurns=branchId==="main"?canonical:(parentBranch?buildBranchReplayTimeline(state.turns,parentBranch).turns:[]);
+   const nodeIndex=parentTurns.findIndex(turn=>turn.id===turnId);
+   if(nodeIndex<0){updateDescendantDeleteControl();return;}
+   const targetCount=nodeIndex+1;
+   if(activeParent&&activeBranch?.sourceTurnId===turnId){
+    const activeLineage=buildBranchReplayTimeline(state.turns,activeBranch);
+    showBranchHistory(activeLineage.sourceSelectionCount);tree.focus({preventScroll:true});return;
+   }
+   activateBranchExplorerNode(branchId,{focus:false,turnCount:targetCount});
+   tree.focus({preventScroll:true});
   });parent.append(dot);return dot;
  };
  const makeLane=(branch,parent,{root=false,depth=1}={})=>{
@@ -788,13 +797,13 @@ $("conversation-branch-tree")?.addEventListener("keydown",event=>{
  let target=null,turnCount=null;
  if(event.key==="ArrowRight"||event.key==="ArrowLeft"){
   event.preventDefault();const next=Math.max(0,Math.min(max,currentCount+(event.key==="ArrowRight"?1:-1)));
-  if(active==="main"){const preferred=event.key==="ArrowRight"&&state.replayPreferredBranchId?branches.find(item=>item.id===state.replayPreferredBranchId):null;if(preferred&&shouldResumeBranchOnForward(preferred,next)){activateBranchExplorerNode(preferred.id,{focus:false,turnCount:Number(preferred.sourceIndex??preferred.contextTurnIds?.length??0)+1});}else{replaySnapshotIndex=null;replayMainTurnCount=next;renderConversation(next);renderScoringRadar(next);renderProjectTimeline();renderBranchExplorer();}}
+  if(active==="main"){const preferred=event.key==="ArrowRight"&&state.replayPreferredBranchId?branches.find(item=>item.id===state.replayPreferredBranchId):null,preferredLineage=preferred?buildBranchReplayTimeline(state.turns,preferred):null;if(preferred&&shouldResumeBranchOnForward(preferred,next,preferredLineage.sourceIndex)){activateBranchExplorerNode(preferred.id,{focus:false,turnCount:preferredLineage.sourceSelectionCount});}else{replaySnapshotIndex=null;replayMainTurnCount=next;renderConversation(next);renderScoringRadar(next);renderProjectTimeline();renderBranchExplorer();}}
   else showBranchHistory(next);
   tree.focus({preventScroll:true});return;
  }
- if(event.key==="ArrowDown"){event.preventDefault();target=branches.find(item=>(item.parentBranchId||"main")===active);if(target)turnCount=Number(target.sourceIndex??target.contextTurnIds?.length??target.contextTurns?.length??0)+1;}
+ if(event.key==="ArrowDown"){event.preventDefault();target=branches.find(item=>(item.parentBranchId||"main")===active);if(target)turnCount=buildBranchReplayTimeline(state.turns,target).sourceSelectionCount;}
  if(event.key==="ArrowUp"){event.preventDefault();if(current){target=current.parentBranchId||"main";turnCount=Number(current.sourceIndex??current.contextTurnIds?.length??0)+1;} }
- if(event.key==="ArrowDown"&&event.shiftKey||event.key==="ArrowUp"&&event.shiftKey){event.preventDefault();const list=active==="main"?branches.filter(item=>(item.parentBranchId||"main")==="main"):siblings;const index=list.findIndex(item=>item.id===active),step=event.key==="ArrowDown"?1:-1;target=list[index+step]?.id||null;turnCount=target==="main"?null:(Number(branches.find(item=>item.id===target)?.sourceIndex??0)+1);}
+ if(event.key==="ArrowDown"&&event.shiftKey||event.key==="ArrowUp"&&event.shiftKey){event.preventDefault();const list=active==="main"?branches.filter(item=>(item.parentBranchId||"main")==="main"):siblings;const index=list.findIndex(item=>item.id===active),step=event.key==="ArrowDown"?1:-1;target=list[index+step]?.id||null;const targetBranch=branches.find(item=>item.id===target);turnCount=target==="main"?null:(targetBranch?buildBranchReplayTimeline(state.turns,targetBranch).sourceSelectionCount:null);}
  if(event.key==="Home"){event.preventDefault();if(active==="main"){replaySnapshotIndex=null;replayMainTurnCount=0;renderConversation(0);renderScoringRadar(0);renderProjectTimeline();renderBranchExplorer();}else showBranchHistory(0);tree.focus({preventScroll:true});return;}
  if(event.key==="End"){event.preventDefault();if(active==="main"){replaySnapshotIndex=null;replayMainTurnCount=null;renderConversation();renderScoringRadar();renderProjectTimeline();renderBranchExplorer();}else showBranchHistory(max);tree.focus({preventScroll:true});return;}
  if(target!==null&&target!==undefined)activateBranchExplorerNode(target,{turnCount});
@@ -819,8 +828,9 @@ function renderProjectTimeline(){
 function showBranchHistory(index){
  const branch=state.experimentState?.branches?.find(item=>item.id===state.activeBranchId);
  const turns=visibleConversationTurns(),selected=Math.max(0,Math.min(turns.length,Number(index)||0));
- const forkContext=Number(branch?.sourceIndex??branch?.contextTurnIds?.length??0);
- if(shouldReturnToParentBranch(branch,selected)){
+ const lineage=buildBranchReplayTimeline(state.turns,branch);
+ const forkContext=lineage.sourceIndex;
+ if(shouldReturnToParentBranch(branch,selected,lineage.sourceIndex)){
   state.replayPreferredBranchId=branch.id;state.activeBranchId="main";replayBranchTurnCount=null;replayMainTurnCount=forkContext;
   replaySnapshotIndex=null;replayMainTurnCount=forkContext;renderConversation(forkContext);renderScoringRadar(forkContext);renderProjectTimeline();renderExperimentBranches();persistProjectNavigation();
   return;
