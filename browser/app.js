@@ -13,7 +13,7 @@ import { createLaboratory } from "./laboratory.js";
 import { mountWorkflowEditor } from "./workflow-editor.js";
 import { createExperimentState, createConfigurationSnapshot, createConversationBranch, recordExperimentRun, compareExperimentRuns, experimentStorageKey, remapExperimentState, removeExperimentDescendants } from "./experiments.js";
 import { executeWorkflow, DEFAULT_WORKFLOW, validateWorkflow, collectIncludedWorkflowContext } from "./workflow-engine.js";
-import { buildBranchReplayTimeline, shouldReturnToParentBranch, shouldResumeBranchOnForward } from "./branch-navigation.js";
+import { buildBranchReplayTimeline as resolveBranchReplayTimeline, shouldReturnToParentBranch, shouldResumeBranchOnForward } from "./branch-navigation.js";
 import { calculateScoreRadar, calculateExecutionRadar, SCORE_DIMENSIONS, backfillConversationScores } from "./scoring-radar.js";
 import { readNavigationState, writeProjectNavigation, projectNavigationPosition } from "./navigation-state.js";
 const $=id=>document.getElementById(id), db=await openDatabase();
@@ -24,6 +24,7 @@ let replayMainTurnCount=null;
 let replayBranchTurnCount=null;
 const state={projectId:navigationState.lastProjectId,projects:[],turns:[],settings:{},transcriptionSettings:{},routing:{text:"local",audio:"local"},gateways:{text:"",audio:""},gatewayModels:{text:"",audio:""},sameGateway:true,scoringSettings:{apiKey:""},workspace:null,busy:false,activeBranchId:"main",replayPreferredBranchId:null,experimentState:null,selectedExperimentConfigurationId:null};
 let selectedBranchNode=null;
+function buildBranchReplayTimeline(turns,branch){return resolveBranchReplayTimeline(turns,branch,state.experimentState?.branches||[]);}
 const componentRuntime=createComponentRuntime({
  grants: { "context-summary": ["context-read"], "storage-probe": ["project-storage-read", "project-storage-write"] },
  storageProvider: () => state.workspace?.componentStorage || {},
@@ -388,18 +389,13 @@ function renderBranchExplorer(){
  const makeDot=(parent,{label,branchId="main",position=1,selectPosition=position,selectionCount=position,activeDot=false,turnId=null})=>{
   const dot=document.createElement("button");dot.type="button";dot.className="branch-time-dot"+(activeDot?" is-current":"")+(selectedBranchNode?.turnId===turnId?" is-selected-node":"");dot.style.gridColumn=String(position);dot.title=label;dot.setAttribute("aria-label",label);dot.dataset.branchId=branchId;dot.dataset.selectionCount=String(selectionCount);dot.dataset.turnId=turnId||"";
   dot.addEventListener("click",()=>{selectedBranchNode={branchId,turnId,label};updateDescendantDeleteControl();
-   const activeBranch=branches.find(item=>item.id===active),activeParent=(activeBranch?.parentBranchId||"main")===branchId;
-   // Resolve the clicked node by its immutable turn ID, never by its visual grid column.
+   // A node belongs to the lane on which it is drawn. Clicking the original
+   // source node must select the original lane, never silently keep a variant active.
    const parentBranch=branches.find(item=>item.id===branchId);
-   const parentTurns=branchId==="main"?canonical:(parentBranch?buildBranchReplayTimeline(state.turns,parentBranch).turns:[]);
-   const nodeIndex=parentTurns.findIndex(turn=>turn.id===turnId);
+   const laneTurns=branchId==="main"?canonical:(parentBranch?buildBranchReplayTimeline(state.turns,parentBranch).turns:[]);
+   const nodeIndex=laneTurns.findIndex(turn=>turn.id===turnId);
    if(nodeIndex<0){updateDescendantDeleteControl();return;}
-   const targetCount=nodeIndex+1;
-   if(activeParent&&activeBranch?.sourceTurnId===turnId){
-    const activeLineage=buildBranchReplayTimeline(state.turns,activeBranch);
-    showBranchHistory(activeLineage.sourceSelectionCount);tree.focus({preventScroll:true});return;
-   }
-   activateBranchExplorerNode(branchId,{focus:false,turnCount:targetCount});
+   activateBranchExplorerNode(branchId,{focus:false,turnCount:nodeIndex+1});
    tree.focus({preventScroll:true});
   });parent.append(dot);return dot;
  };
@@ -415,9 +411,9 @@ function renderBranchExplorer(){
   heading.append(info);lane.append(heading);
   const track=document.createElement("div");track.className="branch-lane-track"+(root?"":" is-branch-track");track.style.setProperty("--timeline-columns",String(maxColumns));track.style.setProperty("--fork-column",String(forkColumn));
   const line=document.createElement("span");line.className="branch-time-line";line.setAttribute("aria-hidden","true");track.append(line);
-  if(root){const mainVisibleCount=replaySnapshotIndex===null?(replayMainTurnCount??canonical.length):Math.min(canonical.length,Number(state.workspace?.snapshots?.[replaySnapshotIndex]?.turns)||0);own.forEach((turn,index)=>{const sourceSelected=selectedChildLineage?.sourceSelectionCount===index+1&&(replayBranchTurnCount===selectedChildLineage.sourceSelectionCount||(replayBranchTurnCount===null&&!selectedChildLineage.ownTurns.length));makeDot(track,{label:"Échange "+(index+1)+(turn.createdAt?" · "+new Date(turn.createdAt).toLocaleString("fr-FR"):""),branchId:"main",position:index+1,turnId:turn.id,activeDot:(active==="main"&&index===mainVisibleCount-1)||sourceSelected});});}
+  if(root){const mainVisibleCount=replaySnapshotIndex===null?(replayMainTurnCount??canonical.length):Math.min(canonical.length,Number(state.workspace?.snapshots?.[replaySnapshotIndex]?.turns)||0);own.forEach((turn,index)=>{makeDot(track,{label:"Échange "+(index+1)+(turn.createdAt?" · "+new Date(turn.createdAt).toLocaleString("fr-FR"):""),branchId:"main",position:index+1,turnId:turn.id,activeDot:(active==="main"&&index===mainVisibleCount-1)});});}
   else{
-   lineage.variantNodes.forEach(({turn,position,selectionCount},index)=>{const sourceSelected=selectedChildLineage?.sourceSelectionCount===position&&(replayBranchTurnCount===selectedChildLineage.sourceSelectionCount||(replayBranchTurnCount===null&&!selectedChildLineage.ownTurns.length));makeDot(track,{label:"Échange de la variante "+(index+1)+(turn.createdAt?" · "+new Date(turn.createdAt).toLocaleString("fr-FR"):""),branchId:id,position,selectPosition:selectionCount,selectionCount,turnId:turn.id,activeDot:(active===id&&(replayBranchTurnCount===selectionCount||(replayBranchTurnCount===null&&index===lineage.variantNodes.length-1)))||sourceSelected});});
+   lineage.variantNodes.forEach(({turn,position,selectionCount},index)=>{makeDot(track,{label:"Échange de la variante "+(index+1)+(turn.createdAt?" · "+new Date(turn.createdAt).toLocaleString("fr-FR"):""),branchId:id,position,selectPosition:selectionCount,selectionCount,turnId:turn.id,activeDot:(active===id&&(replayBranchTurnCount===selectionCount||(replayBranchTurnCount===null&&index===lineage.variantNodes.length-1)))});});
    if(lineage.emptyMarker){const empty=document.createElement("span");empty.className="branch-time-dot is-empty";empty.style.gridColumn=String(lineage.emptyMarker.position);empty.textContent="×";empty.setAttribute("role","img");empty.setAttribute("aria-label",lineage.emptyMarker.label);empty.title=lineage.emptyMarker.label;track.append(empty);}
   }
   lane.append(track);parent.append(lane);
