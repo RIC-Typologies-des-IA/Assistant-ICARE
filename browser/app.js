@@ -798,7 +798,12 @@ $("conversation-branch-tree")?.addEventListener("keydown",event=>{
  if(event.key==="ArrowRight"||event.key==="ArrowLeft"){
   event.preventDefault();const next=Math.max(0,Math.min(max,currentCount+(event.key==="ArrowRight"?1:-1)));
   if(active==="main"){const preferred=event.key==="ArrowRight"&&state.replayPreferredBranchId?branches.find(item=>item.id===state.replayPreferredBranchId):null,preferredLineage=preferred?buildBranchReplayTimeline(state.turns,preferred):null;if(preferred&&shouldResumeBranchOnForward(preferred,next,preferredLineage.sourceIndex)){activateBranchExplorerNode(preferred.id,{focus:false,turnCount:preferredLineage.sourceSelectionCount});}else{replaySnapshotIndex=null;replayMainTurnCount=next;renderConversation(next);renderScoringRadar(next);renderProjectTimeline();renderBranchExplorer();}}
-  else showBranchHistory(next);
+  else{
+   const preferred=event.key==="ArrowRight"&&state.replayPreferredBranchId?branches.find(item=>item.id===state.replayPreferredBranchId&& (item.parentBranchId||"main")===active):null;
+   const preferredLineage=preferred?buildBranchReplayTimeline(state.turns,preferred):null;
+   if(preferred&&shouldResumeBranchOnForward(preferred,next,preferredLineage.sourceIndex))activateBranchExplorerNode(preferred.id,{focus:false,turnCount:preferredLineage.sourceSelectionCount});
+   else showBranchHistory(next);
+  }
   tree.focus({preventScroll:true});return;
  }
  if(event.key==="ArrowDown"){event.preventDefault();target=branches.find(item=>(item.parentBranchId||"main")===active);if(target)turnCount=buildBranchReplayTimeline(state.turns,target).sourceSelectionCount;}
@@ -831,8 +836,12 @@ function showBranchHistory(index){
  const lineage=buildBranchReplayTimeline(state.turns,branch);
  const forkContext=lineage.sourceIndex;
  if(shouldReturnToParentBranch(branch,selected,lineage.sourceIndex)){
-  state.replayPreferredBranchId=branch.id;state.activeBranchId="main";replayBranchTurnCount=null;replayMainTurnCount=forkContext;
-  replaySnapshotIndex=null;replayMainTurnCount=forkContext;renderConversation(forkContext);renderScoringRadar(forkContext);renderProjectTimeline();renderExperimentBranches();persistProjectNavigation();
+  const parentBranchId=branch.parentBranchId||"main";
+  state.replayPreferredBranchId=branch.id;state.activeBranchId=parentBranchId;
+  replaySnapshotIndex=null;
+  if(parentBranchId==="main"){replayBranchTurnCount=null;replayMainTurnCount=forkContext;}
+  else{replayMainTurnCount=null;replayBranchTurnCount=forkContext;}
+  renderConversation(forkContext);renderScoringRadar(forkContext);renderProjectTimeline();renderExperimentBranches();persistProjectNavigation();
   return;
  }
  replayBranchTurnCount=selected;
