@@ -663,7 +663,7 @@ try{
   const deleteNested=page.locator("#branch-delete-descendants");
   assert.equal(await deleteNested.isDisabled(),false,"un nœud parent avec sous-branche doit proposer la suppression des descendants");
   const deletionPreviewText=await page.locator("#branch-delete-descendants-status").textContent();
-  assert.match(deletionPreviewText,/1 branche\(s\) à supprimer/,"le calcul de suppression doit identifier la sous-branche directement issue du nœud sélectionné : "+deletionPreviewText);
+  assert.match(deletionPreviewText,/1 branche\(s\) descendante/,"le calcul de suppression doit identifier la sous-branche directement issue du nœud sélectionné : "+deletionPreviewText);
   await deleteNested.click();
   assert.ok((await page.evaluate(()=>window.__confirmCalls)).some(message=>message.includes("tout son sous-arbre")),"la suppression du nœud sélectionné et de son sous-arbre doit être confirmée");
   await page.waitForFunction(id=>!document.querySelector('.branch-lane[data-branch-id="'+id+'"]'),nestedBranchId,{timeout:5000});
