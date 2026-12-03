@@ -6,7 +6,7 @@ on:
       - "spec/ICAREProjectAccess.tla"
       - "spec/ICAREProjectAccess.cfg"
       - "spec/ICAREConversationForests.tla"
-      - "spec/ICAREConversationForests.cfg"
+      - "spec/ICAREConversationForests.cfg"\n      - "spec/ICAREConversationDeletion.tla"\n      - "spec/ICAREConversationDeletion.cfg"
       - ".github/workflows/icare-formal-model.yml"
   push:
     branches: [main]
