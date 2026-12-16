@@ -16,8 +16,10 @@ on:
     paths:
       - "lean-core/**"
       - "browser/workflow-engine.js"
+      - "browser/storage.js"
       - "browser/workflow-contracts.json"
       - "browser/test/workflow-contracts.test.js"
+      - "browser/test/storage-contract.test.js"
       - ".github/workflows/lean-core-ci.yml"
 
 jobs:
