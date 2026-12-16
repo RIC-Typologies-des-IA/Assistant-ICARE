@@ -3,27 +3,89 @@
   "nodes": {
     "score": {
       "output": "ScoreReport",
-      "inputs": ["Message", "LLMResponse", "Text"]
+      "inputs": [
+        "Message",
+        "LLMResponse",
+        "Text"
+      ]
     },
     "model": {
       "output": "LLMResponse",
-      "inputs": ["Message", "Text", "ScoreReport", "Context", "Document", "DocumentSet", "JSON", "ToolResult"]
+      "inputs": [
+        "Message",
+        "Text",
+        "ScoreReport",
+        "Context",
+        "Document",
+        "DocumentSet",
+        "JSON",
+        "ToolResult"
+      ]
     },
     "tool": {
       "output": "ToolResult",
-      "inputs": ["Query", "Message", "Text", "Document", "DocumentSet", "Context", "JSON", "LLMResponse"]
+      "inputs": [
+        "Query",
+        "Message",
+        "Text",
+        "Document",
+        "DocumentSet",
+        "Context",
+        "JSON",
+        "LLMResponse"
+      ]
     },
     "transform": {
       "output": "Text",
-      "inputs": ["JSON", "Text", "ScoreReport", "LLMResponse"]
+      "inputs": [
+        "JSON",
+        "Text",
+        "ScoreReport",
+        "LLMResponse"
+      ]
     },
     "condition": {
       "output": "Boolean",
-      "inputs": ["Boolean", "Score", "ScoreReport", "Number", "Text"]
+      "inputs": [
+        "Boolean",
+        "Score",
+        "ScoreReport",
+        "Number",
+        "Text"
+      ]
     },
     "output": {
       "output": "FinalOutput",
-      "inputs": ["LLMResponse", "Text", "ScoreReport", "Document", "JSON"]
+      "inputs": [
+        "LLMResponse",
+        "Text",
+        "ScoreReport",
+        "Document",
+        "JSON"
+      ]
     }
+  },
+  "storage": {
+    "name": "icare-browser",
+    "version": 1,
+    "stores": [
+      {
+        "name": "projects",
+        "keyPath": "id",
+        "indexes": []
+      },
+      {
+        "name": "turns",
+        "keyPath": "id",
+        "indexes": [
+          "projectId"
+        ]
+      },
+      {
+        "name": "settings",
+        "keyPath": "id",
+        "indexes": []
+      }
+    ]
   }
 }
