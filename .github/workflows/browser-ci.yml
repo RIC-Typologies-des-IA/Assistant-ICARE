@@ -20,7 +20,7 @@ jobs:
       - name: Install browser test runtime
         working-directory: browser
         run: |
-          npm install --no-save playwright @bytecodealliance/jco@1.40.0 parse5@7.3.0
+          npm install --no-save playwright @bytecodealliance/jco@1.40.0 parse5@7.3.0 @antithesishq/bombadil@0.8.1
           npm run build:vendor
           npm run build:components
           npx playwright install --with-deps chromium
@@ -76,3 +76,16 @@ jobs:
           node browser/test/smoke.mjs
           node browser/test/pwa-update.mjs
           node --test enterprise-gateway/test/*.test.mjs
+      - name: Explore browser UI with Bombadil
+        working-directory: browser
+        env:
+          BOMBADIL_OUTPUT_PATH: ${{ runner.temp }}/icare-bombadil
+        run: npm run test:bombadil
+      - name: Upload Bombadil traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: icare-bombadil-traces
+          path: ${{ runner.temp }}/icare-bombadil*
+          if-no-files-found: ignore
+          retention-days: 7

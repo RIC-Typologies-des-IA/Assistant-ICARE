@@ -866,6 +866,19 @@ try{
   await page.locator("#project-menu-toggle").click();
   assert.equal(await page.locator("body").evaluate(el=>el.classList.contains("project-menu-open")),true,"le bouton hamburger doit ouvrir le volet projets");
   const hamburgerOpen=await page.locator("#project-menu-toggle").boundingBox();
+  await page.setViewportSize({width:1024,height:768});
+  await page.waitForTimeout(80);
+  const expandedTabletGeometry=await page.evaluate(()=>({
+    documentWidth:document.documentElement.scrollWidth,
+    viewportWidth:window.innerWidth,
+    chatHeading:document.querySelector(".chat-heading").getBoundingClientRect().toJSON(),
+    chatPanel:document.querySelector(".chat-panel").getBoundingClientRect().toJSON()
+  }));
+  assert.ok(expandedTabletGeometry.documentWidth<=expandedTabletGeometry.viewportWidth+1,
+    "le volet projets ouvert ne doit pas provoquer de débordement horizontal sur tablette : "+JSON.stringify(expandedTabletGeometry));
+  await page.setViewportSize({width:1440,height:1000});
+  await page.waitForTimeout(80);
+
   assert.ok(Math.abs(hamburgerOpen.x-hamburgerClosed.x)<0.5 && Math.abs(hamburgerOpen.y-hamburgerClosed.y)<0.5,"le hamburger doit rester exactement à la même position quand le volet se déploie");
   assert.equal(await page.locator("#project-title").evaluate(el=>el.closest(".workspace")!==null),true,"le nom du projet actif doit rester au-dessus de la conversation");
   assert.equal(await page.locator("#project-import-button").evaluate(el=>el.closest(".sidebar-toolbar")!==null),true,"Importer doit être dans la barre supérieure du volet");

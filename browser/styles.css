@@ -1666,3 +1666,32 @@ html[data-theme="dark"] .contributor-session-section #laboratory-contribution-sh
 .model-catalog-panel{display:grid;gap:8px;min-width:0;padding:10px;border:1px solid var(--border,#dce3ec);border-radius:9px;background:var(--surface,#fff)}.model-catalog-panel[hidden]{display:none!important}.model-catalog-panel label{display:grid;gap:5px}.model-catalog-panel input,.model-catalog-panel select{width:100%;min-width:0;padding:8px;border:1px solid var(--border,#dce3ec);border-radius:7px;background:var(--surface,#fff);color:var(--text,#26384f);font:inherit}.model-catalog-panel #model-catalog-list{min-height:180px;max-height:320px;padding:4px}.model-catalog-panel #model-catalog-list option{padding:5px 7px;white-space:normal}.model-catalog-panel #model-catalog-list option:checked{background:var(--accent,#2f65a5);color:white}.model-catalog-panel #model-catalog-count{margin:0}.model-catalog-panel #model-catalog-details{margin:0;overflow-wrap:anywhere}html[data-theme="dark"] .model-catalog-panel{background:var(--panel,#17263a)}html[data-theme="dark"] .model-catalog-panel input,html[data-theme="dark"] .model-catalog-panel select{background:#101a27;color:#e6eef8;border-color:#40536b}
 
 .model-catalog-select{width:100%;min-width:0;max-width:100%;padding:5px;border:1px solid var(--border,#dce3ec);border-radius:7px;background:var(--surface,#fff);color:var(--text,#26384f);font:inherit}.model-catalog-select option{padding:5px 7px;white-space:normal}.model-catalog-select option:checked{background:var(--accent,#2f65a5);color:white}html[data-theme="dark"] .model-catalog-select{background:#101a27;color:#e6eef8;border-color:#40536b}
+
+
+/* À largeur tablette, les commandes du dialogue passent à la ligne plutôt
+   que d'imposer leur largeur cumulée au document lorsque le volet projets
+   est déployé. */
+@media(max-width:1050px){
+  .chat-heading{
+    flex-wrap:wrap;
+    min-width:0;
+  }
+  .chat-heading>div:first-child{
+    flex:1 1 180px;
+    min-width:0;
+  }
+  .chat-configuration-actions{
+    width:auto;
+    min-width:0;
+  }
+  .conversation-branch-picker{
+    flex:1 1 220px;
+    min-width:0;
+    white-space:normal;
+    flex-wrap:wrap;
+  }
+  .conversation-branch-picker select{
+    min-width:0;
+    max-width:min(230px,100%);
+  }
+}
