@@ -2,12 +2,17 @@ import IcareCore.Workflow.Types
 
 namespace IcareCore.Workflow
 
+/-- A workflow step's control-flow edges. The JSON/browser representation remains
+    the existing schemaVersion 1 shape: next, onTrue, onFalse and onError. -/
 structure Step where
   id : String
   kind : NodeKind
   inputFrom : Option String := none
   includeFrom : List String := []
   next : List String := []
+  onTrue : Option String := none
+  onFalse : Option String := none
+  onError : Option String := none
   deriving DecidableEq, Repr
 
 structure Workflow where
@@ -15,11 +20,17 @@ structure Workflow where
   steps : List Step
   deriving DecidableEq, Repr
 
+/-- All control-flow destinations, independent of the edge's meaning. -/
+def controlFlowTargets (step : Step) : List String :=
+  step.next ++ step.onTrue.toList ++ step.onFalse.toList ++ step.onError.toList
+
+/-- The Lean model normalizes the existing JS string-or-array `next` field to a
+    list internally. This is not a serialized-format change. -/
 def WellFormed (workflow : Workflow) : Prop :=
   let ids := workflow.steps.map Step.id
   workflow.start ∈ ids ∧
   ids.Nodup ∧
-  (∀ step ∈ workflow.steps, ∀ target ∈ step.next, target ∈ ids) ∧
+  (∀ step ∈ workflow.steps, ∀ target ∈ controlFlowTargets step, target ∈ ids) ∧
   (∀ step ∈ workflow.steps, ∀ sourceId ∈ step.includeFrom,
     ∃ source ∈ workflow.steps,
       source.id = sourceId ∧ accepts step.kind (outputType source.kind) = true) ∧
@@ -43,6 +54,13 @@ def invalidToolToScoring : Workflow where
   steps := [
     { id := "documents", kind := .tool, next := ["scoring"] },
     { id := "scoring", kind := .score, inputFrom := some "documents" }
+  ]
+
+/-- A branch destination that does not exist must invalidate the workflow. -/
+def invalidMissingErrorTarget : Workflow where
+  start := "model"
+  steps := [
+    { id := "model", kind := .model, onError := some "missing-recovery-step" }
   ]
 
 end IcareCore.Workflow
