@@ -36,23 +36,44 @@ theorem branch_destinations_are_included_in_control_flow :
     simp
 
 theorem true_branch_precedes_next :
-    route { id := "condition", kind := .condition, next := ["fallback"],
-      onTrue := some "yes" } .conditionTrue = some "yes" := by decide
+    route { id := "condition", kind := .condition,
+      next := [{ id := "fallback" }], onTrue := some "yes" }
+      .conditionTrue = some "yes" := by decide
 
 theorem false_branch_precedes_next :
-    route { id := "condition", kind := .condition, next := ["fallback"],
-      onFalse := some "no" } .conditionFalse = some "no" := by decide
+    route { id := "condition", kind := .condition,
+      next := [{ id := "fallback" }], onFalse := some "no" }
+      .conditionFalse = some "no" := by decide
 
-theorem missing_explicit_branch_falls_back_to_next :
-    route { id := "condition", kind := .condition, next := ["fallback"] }
+theorem missing_explicit_branch_falls_back_to_first_eligible_next :
+    route { id := "condition", kind := .condition,
+      next := [{ id := "guarded-off", when := some false }, { id := "fallback" }] }
       .conditionTrue = some "fallback" := by decide
 
+theorem next_array_skips_false_guards_in_order :
+    selectNext { id := "step", kind := .model,
+      next := [{ id := "off", when := some false },
+        { id := "first-eligible" }, { id := "later" }] } = some "first-eligible" := by
+  decide
+
+theorem next_array_with_all_false_guards_has_no_successor :
+    selectNext { id := "step", kind := .model,
+      next := [{ id := "off-a", when := some false },
+        { id := "off-b", when := some false }] } = none := by
+  decide
+
+theorem disabled_step_uses_ordered_guarded_next :
+    route { id := "step", kind := .model,
+      next := [{ id := "off", when := some false }, { id := "enabled-next" }] }
+      .disabled = some "enabled-next" := by decide
+
 theorem failure_uses_only_error_edge :
-    route { id := "model", kind := .model, next := ["ordinary"],
-      onError := some "recovery" } .failed = some "recovery" := by decide
+    route { id := "model", kind := .model,
+      next := [{ id := "ordinary" }], onError := some "recovery" }
+      .failed = some "recovery" := by decide
 
 theorem failure_without_error_edge_stops :
-    route { id := "model", kind := .model, next := ["ordinary"] }
-      .failed = none := by decide
+    route { id := "model", kind := .model,
+      next := [{ id := "ordinary" }] } .failed = none := by decide
 
 end IcareCore.Workflow
