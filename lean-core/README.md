@@ -12,7 +12,10 @@ les contrats métier exécutés par le client navigateur.
   `onFalse` et `onError`.
 - Les règles de routage sont pures : les branches explicites ont priorité sur
   `next`, les branches true/false retombent sur `next` en l'absence de destination
-  dédiée, et une erreur sans `onError` termine le workflow comme dans le runtime JS.
+  dédiée, les tableaux `next` respectent l'ordre des candidats et ignorent les destinations
+  dont le `when` évalué est faux, et une erreur sans `onError` termine le workflow
+  comme dans le runtime JS. Les étapes désactivées utilisent elles aussi la sélection
+  ordonnée des destinations.
 - `IcareCore/Workflow/Proofs.lean` vérifie les propriétés de compatibilité,
   le workflow standard, les destinations de branches et les règles de routage.
 
