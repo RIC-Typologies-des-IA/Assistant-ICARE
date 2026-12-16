@@ -16,19 +16,32 @@ les contrats métier exécutés par le client navigateur.
 - `IcareCore/Workflow/Proofs.lean` vérifie les propriétés de compatibilité,
   le workflow standard, les destinations de branches et les règles de routage.
 
-## Index formel des expériences
+## Expériences et suppressions de sous-arbres
 
-`IcareCore/Experiments.lean` définit une projection minimale des références déjà
-présentes dans `browser/experiments.js` : identifiants de branches, branche parente,
-tour source, identifiants d'exécutions et branche active. Elle vérifie l'unicité des
-identifiants, la validité des parents, la validité de la branche active et l'absence
-d'exécutions rattachées à une branche inexistante.
+- `IcareCore/Experiments.lean` projette les identifiants de branches, les parents,
+  les tours sources et les exécutions.
+- `IcareCore/Conversation.lean` formalise les références de tours et la fermeture
+  transitive des branches supprimées : une branche est supprimée si son tour source
+  disparaît, ou si sa branche parente a déjà été supprimée.
+- Les preuves couvrent la propagation aux descendants, la suppression des runs
+  associés et la conservation des branches de premier niveau dont le point de
+  bifurcation survit.
+- Les tests JavaScript couvrent les suppressions réelles : suffixe de conversation,
+  forks descendants, exécutions associées et préservation exacte des snapshots et
+  traces des branches indépendantes.
 
-Ce modèle ne décode ni ne réécrit les snapshots de configuration, les documents,
-les workflows enregistrés, les paramètres, les traces, les messages, les dates ou
-les autres champs JSON. Ces contenus restent opaques et sont conservés par le code
-navigateur existant. Il s'agit d'une projection de vérification, pas d'un nouveau
-format de stockage.
+## Persistance locale et contrat de stockage
+
+`IcareCore/Persistence.lean` formalise la disposition IndexedDB déjà utilisée :
+base `icare-browser`, version `1`, magasins `projects`, `turns`, `settings`,
+clés `id` et index `projectId` sur `turns`.
+
+Le contrat est exporté par Lean dans `browser/workflow-contracts.json` et comparé
+en CI à `STORAGE_SCHEMA` dans `browser/storage.js`. Cette extraction rend le
+schéma existant explicite et testable ; elle ne provoque aucune mise à niveau de la
+base et ne change ni sa version ni ses magasins. Un test de round-trip vérifie
+également que les snapshots de configuration, paramètres, traces, documents,
+messages et champs d'extension opaques restent inchangés.
 
 ## Compatibilité des données — règle impérative
 
@@ -53,11 +66,6 @@ Depuis ce dossier :
 
     lake build
     lake exe icareContracts
-
-Pour régénérer le contrat navigateur depuis la racine du dépôt :
-
-    cd lean-core
-    lake exe icareContracts | jq . > ../browser/workflow-contracts.json
 
 Le navigateur continue d'exécuter le moteur JavaScript existant. Aucun remplacement
 du runtime ne sera effectué avant une conformité démontrée par tests et, le cas
