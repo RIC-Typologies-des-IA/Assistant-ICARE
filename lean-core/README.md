@@ -8,12 +8,27 @@ les contrats métier exécutés par le client navigateur.
 
 - `IcareCore/Workflow/Types.lean` décrit les types de nœuds et de données.
 - `IcareCore/Workflow/Graph.lean` décrit les références de données et les arêtes
-  de contrôle. Le modèle prend en compte les champs déjà présents dans les workflows
-  ICARE : `next`, `onTrue`, `onFalse` et `onError`.
-- `IcareCore/Workflow/Proofs.lean` vérifie les propriétés de compatibilité, le
-  workflow standard et le rejet d'une branche d'erreur qui cible une étape absente.
-- `lake exe icareContracts` exporte le contrat de typage canonique en JSON.
-  La CI compare cette sortie au contrat utilisé par le navigateur.
+  de contrôle. Le modèle prend en compte les champs existants : `next`, `onTrue`,
+  `onFalse` et `onError`.
+- Les règles de routage sont pures : les branches explicites ont priorité sur
+  `next`, les branches true/false retombent sur `next` en l'absence de destination
+  dédiée, et une erreur sans `onError` termine le workflow comme dans le runtime JS.
+- `IcareCore/Workflow/Proofs.lean` vérifie les propriétés de compatibilité,
+  le workflow standard, les destinations de branches et les règles de routage.
+
+## Index formel des expériences
+
+`IcareCore/Experiments.lean` définit une projection minimale des références déjà
+présentes dans `browser/experiments.js` : identifiants de branches, branche parente,
+tour source, identifiants d'exécutions et branche active. Elle vérifie l'unicité des
+identifiants, la validité des parents, la validité de la branche active et l'absence
+d'exécutions rattachées à une branche inexistante.
+
+Ce modèle ne décode ni ne réécrit les snapshots de configuration, les documents,
+les workflows enregistrés, les paramètres, les traces, les messages, les dates ou
+les autres champs JSON. Ces contenus restent opaques et sont conservés par le code
+navigateur existant. Il s'agit d'une projection de vérification, pas d'un nouveau
+format de stockage.
 
 ## Compatibilité des données — règle impérative
 
