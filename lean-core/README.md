@@ -25,7 +25,10 @@ les contrats métier exécutés par le client navigateur.
   les tours sources et les exécutions.
 - `IcareCore/Conversation.lean` formalise les références de tours et la fermeture
   transitive des branches supprimées : une branche est supprimée si son tour source
-  disparaît, ou si sa branche parente a déjà été supprimée.
+  disparaît, ou si sa branche parente a déjà été supprimée. La fonction `splitLaneAt`
+  sépare une branche linéaire en préfixe conservé et suffixe supprimé à partir du
+  premier tour sélectionné ; les preuves garantissent la reconstruction de l'ordre
+  initial, la présence du tour sélectionné en tête du suffixe et son absence du préfixe.
 - Les preuves couvrent la propagation aux descendants, la suppression des runs
   associés et la conservation des branches de premier niveau dont le point de
   bifurcation survit.
