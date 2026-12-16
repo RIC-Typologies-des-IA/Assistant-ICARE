@@ -6,8 +6,10 @@ on:
       - "lean-toolchain"
       - "lean-core/**"
       - "browser/workflow-engine.js"
+      - "browser/storage.js"
       - "browser/workflow-contracts.json"
       - "browser/test/workflow-contracts.test.js"
+      - "browser/test/storage-contract.test.js"
       - ".github/workflows/lean-core-ci.yml"
   push:
     branches: [main]
@@ -41,4 +43,4 @@ jobs:
           diff -u /tmp/browser-contracts.json /tmp/lean-contracts.json
       - name: Check JavaScript conformance
         run: |
-          node --test browser/test/workflow-types.test.js browser/test/workflow-contracts.test.js
+          node --test browser/test/workflow-types.test.js browser/test/workflow-contracts.test.js browser/test/storage-contract.test.js
