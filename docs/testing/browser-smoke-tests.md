@@ -2,6 +2,8 @@
 
 Les smoke tests sont des parcours de bout en bout exécutés dans Chromium avec Playwright. Ils vérifient le comportement réellement visible par l'utilisateur, les appels réseau simulés, les transitions d'état et la persistance navigateur. Ils complètent les tests unitaires : ils ne les remplacent pas.
 
+Bombadil ajoute une exploration property-based de l'interface : il génère des séquences d'actions et de valeurs, explore les changements de viewport et vérifie des invariants à chaque état observé. Il complète les scénarios Playwright déterministes ; il ne les remplace pas.
+
 ## Règle obligatoire pour chaque évolution
 
 Toute PR qui ajoute, modifie ou retire un comportement utilisateur doit faire évoluer les smoke tests dans la même PR.
@@ -31,7 +33,28 @@ Le fichier `browser/test/smoke.mjs` est le parcours intégré principal. Il doit
 
 Les endpoints externes doivent être simulés de façon déterministe. Les tests ne doivent jamais dépendre d'une clé réelle, d'un compte d'entreprise, d'un service distant ou d'un modèle téléchargé.
 
-## Exécution locale
+## Exploration Bombadil
+
+La spécification `browser/test/bombadil.spec.ts` conserve les propriétés et les générateurs d'actions navigateur par défaut de Bombadil, puis ajoute deux invariants ICARE :
+
+- le document ne déborde pas horizontalement du viewport (les panneaux internes peuvent défiler) ;
+- lorsque le graphe du workflow et le panneau de commentaires sont tous deux visibles, leurs zones ne se chevauchent pas.
+
+Le runner `browser/test/bombadil.mjs` démarre un serveur HTTP local éphémère sur le contenu de `browser/`, lance une campagne headless bornée et ferme le serveur à la fin. Il n'utilise ni compte, ni secret, ni service externe. Les interactions destructrices éventuelles restent confinées au contexte navigateur temporaire de Bombadil ; aucune donnée de production ne doit être utilisée.
+
+Installation et exécution locales, depuis `browser/` :
+
+```sh
+npm install --no-save playwright @bytecodealliance/jco@1.40.0 parse5@7.3.0 @antithesishq/bombadil@0.8.1
+npx playwright install chromium
+npm run build:vendor
+npm run build:components
+npm run test:bombadil
+```
+
+La campagne CI est limitée à 90 secondes de fuzzing et 20 secondes par exécution. Les traces sont publiées comme artefact GitHub Actions pendant sept jours, y compris en cas d'échec, pour permettre leur inspection et leur reproduction. Un run sans violation n'est pas une preuve de correction ; une violation doit être triée avant de modifier ou d'assouplir une propriété.
+
+## Exécution locale des tests déterministes
 
 Depuis le dossier `browser/` après installation de Playwright et de Chromium :
 
