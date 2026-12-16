@@ -1,0 +1,39 @@
+name: Lean formal core
+
+on:
+  pull_request:
+    paths:
+      - "lean-core/**"
+      - "browser/workflow-engine.js"
+      - "browser/workflow-contracts.json"
+      - "browser/test/workflow-contracts.test.js"
+      - ".github/workflows/lean-core-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "lean-core/**"
+      - "browser/workflow-engine.js"
+      - "browser/workflow-contracts.json"
+      - "browser/test/workflow-contracts.test.js"
+      - ".github/workflows/lean-core-ci.yml"
+
+jobs:
+  lean:
+    name: Lean proofs and browser contract parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: false
+      - name: Build Lean core and check proofs
+        working-directory: lean-core
+        run: lake build
+      - name: Check generated browser contract
+        working-directory: lean-core
+        run: |
+          lake exe icareContracts | jq . > /tmp/workflow-contracts.json
+          diff -u ../browser/workflow-contracts.json /tmp/workflow-contracts.json
+      - name: Check JavaScript conformance
+        run: |
+          node --test browser/test/workflow-types.test.js browser/test/workflow-contracts.test.js
