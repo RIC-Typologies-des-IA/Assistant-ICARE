@@ -2,6 +2,48 @@ import IcareCore.Conversation
 
 namespace IcareCore.Conversation
 
+theorem split_lane_partition_preserves_all_turns_in_order :
+    ∀ ids selected,
+      (splitLaneAt ids selected).1 ++ (splitLaneAt ids selected).2 = ids := by
+  intro ids
+  induction ids with
+  | nil => intro selected; rfl
+  | cons head tail ih =>
+      intro selected
+      by_cases hEq : head = selected
+      · simp [splitLaneAt, hEq]
+      · simp [splitLaneAt, hEq, ih selected]
+
+theorem selected_turn_is_first_in_removed_suffix :
+    ∀ ids selected, selected ∈ ids →
+      (splitLaneAt ids selected).2.head? = some selected := by
+  intro ids
+  induction ids with
+  | nil => intro selected h; simp at h
+  | cons head tail ih =>
+      intro selected hMem
+      by_cases hEq : head = selected
+      · simp [splitLaneAt, hEq]
+      · have hTail : selected ∈ tail := by
+          simpa [hEq] using hMem
+        simp [splitLaneAt, hEq, ih selected hTail]
+
+theorem selected_turn_is_not_in_surviving_prefix :
+    ∀ ids selected, ids.Nodup → selected ∈ ids →
+      selected ∉ (splitLaneAt ids selected).1 := by
+  intro ids
+  induction ids with
+  | nil => intro selected hNodup hMem; simp at hMem
+  | cons head tail ih =>
+      intro selected hNodup hMem
+      by_cases hEq : head = selected
+      · simp [splitLaneAt, hEq]
+      · have hTailMem : selected ∈ tail := by
+          simpa [hEq] using hMem
+        have hTailNodup : tail.Nodup := hNodup.tail
+        have hIH := ih selected hTailNodup hTailMem
+        simp [splitLaneAt, hEq, hIH]
+
 theorem empty_conversation_index_is_well_formed :
     indexWellFormed emptyIndex := by decide
 
