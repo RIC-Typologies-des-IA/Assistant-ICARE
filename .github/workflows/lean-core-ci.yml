@@ -27,6 +27,9 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           use-mathlib-cache: false
+          lake-package-directory: lean-core
+          auto-config: false
+          build: false
       - name: Build Lean core and check proofs
         working-directory: lean-core
         run: lake build
