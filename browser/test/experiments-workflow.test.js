@@ -133,3 +133,51 @@ test("schemaVersion 1 experiment JSON round-trips without rewriting opaque user 
  assert.deepEqual(normalized.branches,persisted.branches);
  assert.deepEqual(normalized.runs,persisted.runs);
 });
+
+
+test("ordered next arrays skip false destination guards and disabled nodes use the same routing",async()=>{
+ const visited=[];
+ const result=await executeWorkflow({
+  schemaVersion:1,start:"start",steps:[
+   {id:"start",type:"model",next:["guarded","fallback"]},
+   {id:"guarded",type:"output",when:{path:"allowGuarded"}},
+   {id:"fallback",type:"output"}
+  ]
+ },{context:{allowGuarded:false},executors:{
+  model:async()=>({ok:true}),
+  output:async({step})=>{visited.push(step.id);return step.id;}
+ }});
+ assert.deepEqual(visited,["fallback"]);
+ assert.equal(result.trace.at(-1).stepId,"fallback");
+
+ const disabledVisited=[];
+ const disabled=await executeWorkflow({
+  schemaVersion:1,start:"disabled",steps:[
+   {id:"disabled",type:"model",enabled:false,next:["guarded","fallback"]},
+   {id:"guarded",type:"output",when:{path:"allowGuarded"}},
+   {id:"fallback",type:"output"}
+  ]
+ },{context:{allowGuarded:false},executors:{
+  model:async()=>{throw Error("must not execute");},
+  output:async({step})=>{disabledVisited.push(step.id);return step.id;}
+ }});
+ assert.deepEqual(disabledVisited,["fallback"]);
+ assert.equal(disabled.trace[0].status,"skipped");
+});
+
+test("workflow errors follow onError without following the ordinary next edge",async()=>{
+ const visited=[];
+ const result=await executeWorkflow({
+  schemaVersion:1,start:"fragile",steps:[
+   {id:"fragile",type:"model",next:"ordinary",onError:"recovery"},
+   {id:"ordinary",type:"output"},
+   {id:"recovery",type:"output"}
+  ]
+ },{executors:{
+  model:async()=>{throw Error("expected test failure");},
+  output:async({step})=>{visited.push(step.id);return step.id;}
+ }});
+ assert.deepEqual(visited,["recovery"]);
+ assert.equal(result.trace[0].status,"error");
+ assert.equal(result.trace[1].stepId,"recovery");
+});
