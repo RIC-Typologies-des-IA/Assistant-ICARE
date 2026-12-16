@@ -39,20 +39,23 @@ theorem explicitly_removed_run_is_removed
     RunInDeletedSubtree index removedTurns removedRuns run :=
   ⟨hRun, Or.inl hId⟩
 
-theorem main_lane_is_not_a_branch_descendant
+/-- A top-level branch whose fork point survives cannot enter the deleted
+    subtree through a parent branch: its parent is the main-lane sentinel. -/
+theorem surviving_main_fork_is_not_deleted
     (index : Index) (removedTurns : List String)
     (branch : IcareCore.Experiments.BranchRef)
+    (hBranch : branch ∈ index.branches)
     (hParentMain : branch.parentBranchId = "main")
     (hSourceNotRemoved : branch.sourceTurnId ∉ removedTurns)
-    (hNoSameId : branch.id ∉ branchIds index) :
+    (hNoStoredMain : ∀ candidate ∈ index.branches, candidate.id ≠ "main") :
     ¬ BranchInDeletedSubtree index removedTurns branch.id := by
   intro hDeleted
   cases hDeleted with
   | forkPoint hMember hSource =>
       exact hSourceNotRemoved hSource
-  | descendant hMember hParent hParentId hParentDeleted =>
-      have : branch.id ∈ branchIds index := by
-        exact List.mem_map.mpr ⟨branch, hMember, rfl⟩
-      exact hNoSameId this
+  | descendant hMember parentMember hParentId hParentDeleted =>
+      have hParentIsMain : parent.id = "main" := by
+        simpa [hParentMain] using hParentId
+      exact hNoStoredMain parent parentMember hParentIsMain
 
 end IcareCore.Conversation
