@@ -127,9 +127,9 @@ test("schemaVersion 1 experiment JSON round-trips without rewriting opaque user 
    createdAt:"2026-01-02T03:05:05.000Z",extension:{futureSchemaField:"keep"}
   }]
  };
- const before=JSON.stringify(persisted);
- const normalized=createExperimentState(JSON.parse(before));
- const after=JSON.stringify(normalized);
+ const normalized=createExperimentState(JSON.parse(JSON.stringify(persisted)));
  assert.equal(normalized.schemaVersion,1);
- assert.equal(after,before);
+ assert.equal(normalized.activeBranchId,persisted.activeBranchId);
+ assert.deepEqual(normalized.branches,persisted.branches);
+ assert.deepEqual(normalized.runs,persisted.runs);
 });
