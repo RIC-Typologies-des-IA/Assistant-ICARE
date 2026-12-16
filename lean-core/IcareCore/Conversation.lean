@@ -6,7 +6,7 @@ namespace IcareCore.Conversation
     remains opaque and is not copied into the formal model. -/
 structure TurnRef where
   id : String
-  branchId : String := "main"
+  branchId : String
   deriving DecidableEq, Repr
 
 /-- Verification projection of the existing experiment/conversation index. -/
@@ -61,12 +61,10 @@ def RunInDeletedSubtree (index : Index) (removedTurns removedRuns : List String)
       BranchInDeletedSubtree index removedTurns run.branchId)
 
 def indexWellFormed (index : Index) : Prop :=
-  index.mainTurnIds.Nodup ∧
-  (index.turns.map TurnRef.id).Nodup ∧
+  index.turnIds.Nodup ∧
   (index.branchIds).Nodup ∧
   (index.runIds).Nodup ∧
-  (∀ turn ∈ index.turns,
-    turn.branchId = "main" ∨ turn.branchId ∈ index.branchIds) ∧
+  (∀ turn ∈ index.turns, turn.branchId ∈ index.branchIds) ∧
   (∀ branch ∈ index.branches,
     branch.parentBranchId = "main" ∨ branch.parentBranchId ∈ index.branchIds) ∧
   (∀ run ∈ index.runs, run.branchId ∈ index.branchIds)
