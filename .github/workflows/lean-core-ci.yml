@@ -36,8 +36,9 @@ jobs:
       - name: Check generated browser contract
         working-directory: lean-core
         run: |
-          lake exe icareContracts | jq . > /tmp/workflow-contracts.json
-          diff -u ../browser/workflow-contracts.json /tmp/workflow-contracts.json
+          lake exe icareContracts | jq -S -c . > /tmp/lean-contracts.json
+          jq -S -c . ../browser/workflow-contracts.json > /tmp/browser-contracts.json
+          diff -u /tmp/browser-contracts.json /tmp/lean-contracts.json
       - name: Check JavaScript conformance
         run: |
           node --test browser/test/workflow-types.test.js browser/test/workflow-contracts.test.js
