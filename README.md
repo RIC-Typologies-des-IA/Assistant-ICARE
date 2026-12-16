@@ -8,6 +8,16 @@ ICARE est une méthode de dialogue et de réflexion systémique. Elle aide à co
 
 L'assistant ICARE est un partenaire intellectuel exigeant et non directif, inspiré de la maïeutique. Il questionne, reformule et met les hypothèses à l'épreuve. L'utilisateur reste maître de l'intention, des arbitrages et des décisions.
 
+## Vérifications locales avant contribution
+
+Pour exécuter localement les contrôles automatisés de GitHub Actions (client navigateur, smoke tests Chromium/PWA, Enterprise Gateway, runtime Pi, modèles formels TLC et build NixOS/QEMU), lancer depuis la racine :
+
+```bash
+bash scripts/check-local.sh
+```
+
+Le profil complet est documenté dans [docs/testing/local-checks.md](docs/testing/local-checks.md). Des profils ciblés (`--browser`, `--runtime`, `--formal`) et l'option `--no-nix` permettent d'isoler les vérifications ou d'éviter le build de VM, plus coûteux.
+
 ## Utiliser ICARE maintenant
 
 Deux méthodes sont actuellement directement utilisables. Elles reposent sur le même référentiel ICARE et répondent à des usages différents.
