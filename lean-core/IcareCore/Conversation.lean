@@ -27,6 +27,17 @@ def branchIds (index : Index) : List String :=
 def runIds (index : Index) : List String :=
   index.runs.map IcareCore.Experiments.RunRef.id
 
+/-- Split a linear lane at the first occurrence of the selected turn. The prefix
+    survives; the suffix beginning at the selected turn is removed. -/
+def splitLaneAt (turnIds : List String) (selected : String) : List String × List String :=
+  match turnIds with
+  | [] => ([], [])
+  | turnId :: rest =>
+      if turnId = selected then ([], turnId :: rest)
+      else
+        let (before, after) := splitLaneAt rest selected
+        (turnId :: before, after)
+
 /-- A branch belongs to the deleted subtree if its fork point was deleted, or
     if its parent branch is already in that subtree. This inductive closure mirrors
     the browser's recursive descendant walk. -/
