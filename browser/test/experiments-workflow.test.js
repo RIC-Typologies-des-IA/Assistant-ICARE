@@ -101,3 +101,35 @@ test("experiment branch subtree deletion preserves sibling branch payloads and t
  assert.deepEqual(result.state.runs,[{id:"run-b",branchId:"branch-b",trace:[{step:"b",payload:"unchanged"}]}]);
  assert.equal(result.state.activeBranchId,"main");
 });
+
+
+test("schemaVersion 1 experiment JSON round-trips without rewriting opaque user payloads",()=>{
+ const persisted={
+  schemaVersion:1,
+  activeBranchId:"branch-preserved",
+  branches:[{
+   id:"branch-preserved",name:"Essai",parentBranchId:"main",sourceTurnId:"turn-42",
+   configurationId:"cfg-1",
+   configurationSnapshot:{id:"cfg-1",documents:{prompt:"texte exact"},parameters:{temperature:.37,seed:123}},
+   workspaceSnapshot:{dimensions:{I:"conservé"},customField:{nested:["a","b",3]}},
+   projectSnapshot:{metadata:{label:"projet"}},
+   contextTurnIds:["turn-40","turn-41"],contextTurns:[{id:"turn-40",content:"historique"}],
+   initialMessage:"message expérimental",createdAt:"2026-01-02T03:04:05.000Z",
+   turnIds:["run-1"],userDefinedExtension:{keep:true}
+  }],
+  runs:[{
+   id:"run-1",branchId:"branch-preserved",configurationId:"cfg-1",
+   sourceTurnId:"turn-42",userMessage:"question",assistantMessage:"réponse",
+   trace:[{kind:"model",payload:{opaque:[1,2,3]}}],
+   workflowTrace:[{stepId:"model",custom:"unchanged"}],
+   model:{provider:"local",model:"model-x",options:{temperature:.37}},
+   parameters:{seed:123},scores:{user:{I:.9},assistant:{C:.8}},
+   createdAt:"2026-01-02T03:05:05.000Z",extension:{futureSchemaField:"keep"}
+  }]
+ };
+ const before=JSON.stringify(persisted);
+ const normalized=createExperimentState(JSON.parse(before));
+ const after=JSON.stringify(normalized);
+ assert.equal(normalized.schemaVersion,1);
+ assert.equal(after,before);
+});
