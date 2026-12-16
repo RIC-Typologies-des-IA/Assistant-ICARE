@@ -3,6 +3,7 @@ name: Lean formal core
 on:
   pull_request:
     paths:
+      - "lean-toolchain"
       - "lean-core/**"
       - "browser/workflow-engine.js"
       - "browser/workflow-contracts.json"

@@ -2,7 +2,7 @@ namespace IcareCore.Workflow
 
 inductive NodeKind where
   | score | model | tool | transform | condition | output
-  deriving DecidableEq, Repr, Inhabited
+  deriving DecidableEq, BEq, Repr, Inhabited
 
 inductive DataType where
   | message | llmResponse | text | scoreReport | context | document
