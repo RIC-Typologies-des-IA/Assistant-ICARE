@@ -24,7 +24,29 @@ structure Workflow where
 def controlFlowTargets (step : Step) : List String :=
   step.next ++ step.onTrue.toList ++ step.onFalse.toList ++ step.onError.toList
 
-/-- The Lean model normalizes the existing JS string-or-array `next` field to a
+/-- Runtime outcomes relevant to choosing a control-flow edge. -/
+inductive StepOutcome where
+  | succeeded
+  | conditionTrue
+  | conditionFalse
+  | failed
+  | disabled
+  deriving DecidableEq, Repr
+
+/-- First ordinary successor, matching the browser's normalized next field. -/
+def firstNext (step : Step) : Option String :=
+  step.next.head?
+
+/-- Pure routing rule. Explicit condition/error edges take precedence over next.
+    A failure without onError terminates with no successor, matching JS behavior. -/
+def route (step : Step) : StepOutcome → Option String
+  | .conditionTrue => step.onTrue.or (firstNext step)
+  | .conditionFalse => step.onFalse.or (firstNext step)
+  | .failed => step.onError
+  | .succeeded => firstNext step
+  | .disabled => firstNext step
+
+/-- The Lean model normalizes the existing JS string-or-array next field to a
     list internally. This is not a serialized-format change. -/
 def WellFormed (workflow : Workflow) : Prop :=
   let ids := workflow.steps.map Step.id
