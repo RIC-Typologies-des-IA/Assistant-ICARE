@@ -26,7 +26,10 @@ formation du workflow standard, le rejet d'une connexion de données incompatibl
 et le rejet d'une branche d'erreur dont la destination n'existe pas.
 
 Le modèle inclut les arêtes de contrôle existantes `next`, `onTrue`, `onFalse`
-et `onError`. Le champ JavaScript `next`, qui accepte aujourd'hui une chaîne ou
+et `onError`, ainsi que les règles pures de routage. Il formalise aussi la fermeture
+récursive des branches supprimées et les références d'exécutions associées. Des
+tests navigateur vérifient que la suppression d'un sous-arbre ne touche pas aux
+forks antérieurs ni aux snapshots/traces des branches indépendantes. Le champ JavaScript `next`, qui accepte aujourd'hui une chaîne ou
 une liste, est normalisé en liste uniquement dans le modèle Lean interne. Les
 références de données (`input`, `include`) restent distinctes des arêtes de contrôle.
 
