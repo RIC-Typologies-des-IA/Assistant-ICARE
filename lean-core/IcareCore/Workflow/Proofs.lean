@@ -35,4 +35,24 @@ theorem branch_destinations_are_included_in_control_flow :
   · rw [he]
     simp
 
+theorem true_branch_precedes_next :
+    route { id := "condition", kind := .condition, next := ["fallback"],
+      onTrue := some "yes" } .conditionTrue = some "yes" := by decide
+
+theorem false_branch_precedes_next :
+    route { id := "condition", kind := .condition, next := ["fallback"],
+      onFalse := some "no" } .conditionFalse = some "no" := by decide
+
+theorem missing_explicit_branch_falls_back_to_next :
+    route { id := "condition", kind := .condition, next := ["fallback"] }
+      .conditionTrue = some "fallback" := by decide
+
+theorem failure_uses_only_error_edge :
+    route { id := "model", kind := .model, next := ["ordinary"],
+      onError := some "recovery" } .failed = some "recovery" := by decide
+
+theorem failure_without_error_edge_stops :
+    route { id := "model", kind := .model, next := ["ordinary"] }
+      .failed = none := by decide
+
 end IcareCore.Workflow
