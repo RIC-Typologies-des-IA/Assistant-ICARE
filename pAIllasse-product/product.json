@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 1,
+  "product": {
+    "id": "assistant-icare",
+    "name": "Assistant ICARE",
+    "shortName": "ICARE",
+    "tagline": "Un partenaire maïeutique pour comprendre les systèmes et accompagner leurs transformations.",
+    "description": "Assistant méthodologique fondé sur la démarche systémique ICARE. Il aide à clarifier l’intention, explorer le contexte, concevoir des actions, examiner les régulations et accompagner l’évolution, sans retirer à l’utilisateur la maîtrise de ses décisions."
+  },
+  "presentation": {
+    "workspaceTitle": "Dialogue maïeutique",
+    "laboratoryTitle": "Référentiel ICARE",
+    "navigation": {
+      "home": "Dialogue",
+      "prompts": "Prompts système",
+      "inference": "Moteurs",
+      "documents": "Référentiel"
+    },
+    "principles": [
+      {
+        "title": "Explorer",
+        "description": "Faire émerger les intentions, les représentations, les faits et les incertitudes."
+      },
+      {
+        "title": "Relier",
+        "description": "Mettre en relation les cinq dimensions et rendre visibles les tensions du système."
+      },
+      {
+        "title": "Faire évoluer",
+        "description": "Éclairer les options et les apprentissages sans décider à la place de l’utilisateur."
+      }
+    ]
+  },
+  "capabilities": {
+    "experiments": false,
+    "collaboration": false,
+    "promptLibrary": true,
+    "workflowEditor": false,
+    "transcription": true,
+    "scoring": true,
+    "documents": true,
+    "comments": false
+  },
+  "collaboration": {
+    "roles": [
+      {
+        "id": "owner",
+        "label": "Propriétaire",
+        "permissions": [
+          "read",
+          "write",
+          "comment",
+          "invite",
+          "manage_members",
+          "manage_project"
+        ]
+      },
+      {
+        "id": "member",
+        "label": "Membre",
+        "permissions": [
+          "read",
+          "write",
+          "comment"
+        ]
+      }
+    ],
+    "defaultRole": "member",
+    "requireOwnerApproval": true,
+    "invitationLifetimeSeconds": 86400
+  },
+  "inference": {
+    "tasks": [
+      {
+        "id": "conversation",
+        "kind": "llm",
+        "label": "Dialogue ICARE"
+      },
+      {
+        "id": "transcription",
+        "kind": "transcription",
+        "label": "Transcription audio"
+      },
+      {
+        "id": "icare-scoring",
+        "kind": "scoring",
+        "label": "Scoring ICARE",
+        "profile": "icare-dimensions"
+      }
+    ]
+  },
+  "scoringProfiles": [
+    {
+      "id": "icare-dimensions",
+      "taskId": "icare-scoring",
+      "dimensions": [
+        {
+          "id": "i",
+          "label": "I — Intention / finalité",
+          "instructions": "Ce texte exprime-t-il une intention, une finalité, un objectif, un besoin explicite ou une orientation du système ?",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "id": "c",
+          "label": "C — Contexte / situation",
+          "instructions": "Ce texte apporte-t-il des éléments sur le contexte, la situation, les acteurs, l'environnement, les contraintes ou les relations du système ?",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "id": "a",
+          "label": "A — Action / opération",
+          "instructions": "Ce texte décrit-il une action, une opération, une activité, une mise en œuvre ou une intervention concrète ?",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "id": "r",
+          "label": "R — Régulation / organisation",
+          "instructions": "Ce texte décrit-il une régulation, un retour d'information, une évaluation, une réflexivité, un ajustement ou une gouvernance ?",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "id": "e",
+          "label": "E — Évolution / temporalité",
+          "instructions": "Ce texte décrit-il une évolution, une transformation, un apprentissage, une émergence, une dynamique temporelle ou une nouveauté ?",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    }
+  ],
+  "resources": {
+    "icare-system-prompt": "resources/prompts/ICARE_system_prompt_web.md",
+    "icare-instructions-standard": "resources/prompts/ICARE_instructions_standard.md",
+    "icare-instructions-local": "resources/prompts/ICARE_instructions_locale.md",
+    "icare-agentic-legacy": "resources/prompts/ICARE_agentic_legacy.md",
+    "icare-guide": "resources/documents/guide-icare.md",
+    "icare-referentiel": "resources/documents/icare-referentiel.md",
+    "icare-ontology": "resources/documents/icare.json",
+    "icare-catalog-legacy": "resources/documents/laboratory-catalog-historique.json",
+    "icare-references": "resources/documents/REFERENCES.md",
+    "icare-scoring-payload-legacy": "resources/scoring/scoring-payload.json",
+    "icare-dialogue-workflow": "resources/workflows/workflow.json",
+    "icare-trace-payload-legacy": "resources/traces/trace-payload.json"
+  },
+  "prompts": [
+    {
+      "id": "icare-web-system",
+      "name": "ICARE — Dialogue web (compact + guide)",
+      "kind": "system",
+      "resource": "resources/prompts/ICARE_system_prompt_web.md",
+      "description": "Prompt actif initial, composé de la version web compacte et du guide méthodologique. Il n'invoque pas les outils agentiques historiques."
+    },
+    {
+      "id": "icare-standard",
+      "name": "ICARE — Instructions standard",
+      "kind": "template",
+      "resource": "resources/prompts/ICARE_instructions_standard.md",
+      "description": "Variante détaillée pour un agent configurable ou un projet."
+    },
+    {
+      "id": "icare-local",
+      "name": "ICARE — Instructions modèle local",
+      "kind": "template",
+      "resource": "resources/prompts/ICARE_instructions_locale.md",
+      "description": "Variante compacte destinée aux modèles locaux."
+    },
+    {
+      "id": "icare-agentic-legacy",
+      "name": "ICARE — Prompt agentique historique (non actif)",
+      "kind": "template",
+      "resource": "resources/prompts/ICARE_agentic_legacy.md",
+      "description": "Conservé pour référence. Il dépend des outils métier ICARE de l'ancienne PWA, qui ne sont pas encore portés comme extensions du nouveau runtime."
+    }
+  ],
+  "documents": [
+    {
+      "id": "icare-guide",
+      "title": "Guide méthodologique ICARE",
+      "resource": "resources/documents/guide-icare.md",
+      "format": "markdown",
+      "category": "Méthode",
+      "usage": "Guide synthétique inclus dans le prompt système actif et consultable séparément.",
+      "impact": "Structure la posture et les cinq dimensions ICARE.",
+      "editable": true
+    },
+    {
+      "id": "icare-referentiel",
+      "title": "Référentiel ICARE",
+      "resource": "resources/documents/icare-referentiel.md",
+      "format": "markdown",
+      "category": "Référentiel méthodologique",
+      "usage": "Référence complète pour approfondir les notions et les relations systémiques.",
+      "impact": "Fonde les analyses lorsqu'il est fourni au contexte ou consulté par un outil documentaire.",
+      "editable": true
+    },
+    {
+      "id": "icare-ontology",
+      "title": "Ontologie ICARE et modèle des propositions",
+      "resource": "resources/documents/icare.json",
+      "format": "json",
+      "category": "Ontologie",
+      "usage": "Vocabulaire des dimensions, états, temporalités, modalités, statuts pratiques et relations.",
+      "impact": "Décrit le modèle métier ICARE ; l'intégration de ses contraintes dans les outils reste à porter.",
+      "editable": true
+    },
+    {
+      "id": "icare-scoring-payload",
+      "title": "Questions historiques du scoring ICARE",
+      "resource": "resources/scoring/scoring-payload.json",
+      "format": "json",
+      "category": "Scoring",
+      "usage": "Payload historique transmis à Lemonade SystemOne ; conservé pour comparaison avec le profil de scoring déclaratif.",
+      "impact": "Référence historique ; le profil actif est défini dans product.json.",
+      "editable": true
+    },
+    {
+      "id": "icare-workflow",
+      "title": "Workflow historique d'un tour ICARE",
+      "resource": "resources/workflows/workflow.json",
+      "format": "json",
+      "category": "Orchestration",
+      "usage": "Graphe historique de scoring du message, génération du modèle, scoring de la réponse et finalisation.",
+      "impact": "Compatible avec les types génériques du moteur ; son branchement aux exécuteurs et à l'interface reste à réaliser.",
+      "editable": true
+    },
+    {
+      "id": "icare-catalog",
+      "title": "Catalogue historique du laboratoire (v3)",
+      "resource": "resources/documents/laboratory-catalog-historique.json",
+      "format": "json",
+      "category": "Historique",
+      "usage": "Décrit la fonction historique des prompts, du guide, du référentiel, de l'ontologie, du scoring et du workflow.",
+      "impact": "Document de provenance, non utilisé comme configuration d'exécution.",
+      "editable": false
+    },
+    {
+      "id": "icare-references",
+      "title": "Bibliographie et références ICARE",
+      "resource": "resources/documents/REFERENCES.md",
+      "format": "markdown",
+      "category": "Références",
+      "usage": "Sources primaires des composants techniques et inspirations conceptuelles.",
+      "impact": "Documentation et traçabilité des références.",
+      "editable": false
+    }
+  ],
+  "workflows": [
+    {
+      "id": "icare-dialogue",
+      "resource": "resources/workflows/workflow.json"
+    }
+  ],
+  "storage": {
+    "productId": "assistant-icare"
+  },
+  "compatibility": {
+    "runtime": ">=0.1.0 <1.0.0"
+  }
+}

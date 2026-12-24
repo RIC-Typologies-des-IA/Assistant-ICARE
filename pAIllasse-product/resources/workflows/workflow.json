@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "start": "score-user",
+  "steps": [
+    {
+      "id": "score-user",
+      "type": "score",
+      "side": "user",
+      "input": "userMessage",
+      "next": "model"
+    },
+    {
+      "id": "model",
+      "type": "model",
+      "input": "userMessage",
+      "next": "score-assistant"
+    },
+    {
+      "id": "score-assistant",
+      "type": "score",
+      "side": "assistant",
+      "input": "model",
+      "next": "finalize"
+    },
+    {
+      "id": "finalize",
+      "type": "output",
+      "input": "model",
+      "include": [
+        "score-user",
+        "score-assistant"
+      ]
+    }
+  ]
+}

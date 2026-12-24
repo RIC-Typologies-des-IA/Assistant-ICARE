@@ -1,0 +1,65 @@
+name: pAIllasse product preview
+
+on:
+  push:
+    paths:
+      - "pAIllasse-product/**"
+      - ".github/workflows/paillasse-product-preview.yml"
+  pull_request:
+    paths:
+      - "pAIllasse-product/**"
+      - ".github/workflows/paillasse-product-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-product:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Assistant-ICARE configuration
+        uses: actions/checkout@v4
+        with:
+          path: assistant-icare
+
+      - name: Download pAIllasse source
+        run: |
+          curl --fail --location --retry 3 \
+            https://api.github.com/repos/RIC-Typologies-des-IA/pAIllasse/tarball/architecture/product-config-and-boundaries \
+            --output /tmp/paillasse.tar.gz
+          mkdir paillasse
+          tar -xzf /tmp/paillasse.tar.gz --strip-components=1 -C paillasse
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install pAIllasse dependencies
+        working-directory: paillasse
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Test pAIllasse runtime
+        working-directory: paillasse
+        run: npm test
+
+      - name: Validate ICARE workflow resources
+        working-directory: assistant-icare
+        run: node pAIllasse-product/scripts/validate-workflows.mjs
+
+      - name: Assemble Assistant ICARE PWA
+        working-directory: paillasse
+        run: PAILLASSE_PRODUCT_DIR=../assistant-icare/pAIllasse-product npm run build
+
+      - name: Verify assembled product branding
+        working-directory: paillasse
+        run: npm run verify:product-build
+
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: assistant-icare-paillasse-preview
+          path: paillasse/dist/
+          if-no-files-found: error
+          retention-days: 14
