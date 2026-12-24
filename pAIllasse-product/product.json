@@ -256,5 +256,8 @@
   ],
   "storage": {
     "productId": "assistant-icare"
+  },
+  "compatibility": {
+    "runtime": ">=0.1.0 <1.0.0"
   }
 }
