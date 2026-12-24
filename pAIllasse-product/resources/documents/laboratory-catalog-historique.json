@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "documents": [
+    {
+      "id": "system-prompt",
+      "title": "Prompt système actif",
+      "category": "Comportement du dialogue",
+      "path": "system-prompt.md",
+      "usage": "Envoyé au modèle dans le message système à chaque tour de conversation. Définit son rôle, sa posture et ses règles de dialogue.",
+      "impact": "Direct : modifie les réponses du modèle."
+    },
+    {
+      "id": "guide-icare",
+      "title": "Guide méthodologique ICARE",
+      "category": "Comportement du dialogue",
+      "path": "guide-icare.md",
+      "usage": "Ajouté intégralement au message système à chaque tour, sous la rubrique « Guide méthodologique ICARE ». Ce n’est pas un document appelé à la demande par un outil.",
+      "impact": "Direct : modifie le raisonnement et le questionnement du modèle."
+    },
+    {
+      "id": "referentiel",
+      "title": "Référentiel ICARE",
+      "category": "Référentiel méthodologique",
+      "path": "icare-referentiel.md",
+      "usage": "Document de référence complet, chargé dans le corpus documentaire de chaque projet et consultable par l’outil search_reference_documents. Le modèle est invité à le rechercher lorsqu’une définition, une dimension, une relation systémique ou une recommandation méthodologique précise est pertinente pour la demande.",
+      "impact": "Direct lorsqu’il est consulté : fonde les analyses et recommandations sur le cadre ICARE. Les modifications du laboratoire sont synchronisées avec le document effectivement recherché par l’agent."
+    },
+    {
+      "id": "ontology",
+      "title": "Ontologie ICARE et modèle des propositions",
+      "category": "Données structurées utilisées",
+      "path": "icare.json",
+      "usage": "Chargé par l’application, ajouté au message système et retourné par l’outil get_ontology. Ses vocabulaires (dimensions, statuts, temporalité, modalités, épistémique, pratique et relations) sont aussi utilisés par l’exécuteur des outils pour contrôler les valeurs acceptées. Le modèle de proposition décrit les champs attendus ; tous ses champs requis ne sont pas automatiquement imposés comme un schéma JSON strict.",
+      "impact": "Direct : influence les réponses et contraint les valeurs des opérations agentiques."
+    },
+    {
+      "id": "scoring-payload",
+      "title": "Questions du scoring ICARE",
+      "category": "Évaluation automatique",
+      "path": "scoring-payload.json",
+      "usage": "Transmis au moteur Lemonade via POST /v1/systemone pour les cinq questions indépendantes I, C, A, R et E. Les autres routes de scoring ne consomment pas nécessairement ce payload.",
+      "impact": "Direct sur le scoring Lemonade ; sans effet sur le prompt conversationnel."
+    },
+    {
+      "id": "workflow",
+      "title": "Workflow d’exécution ICARE",
+      "category": "Orchestration comportementale",
+      "path": "workflow.json",
+      "usage": "Décrit l’ordre réel des étapes du tour : scoring, génération LLM, appels d’outils, transformations, conditions et transmissions entre étapes. Le moteur interprète ce graphe à chaque exécution.",
+      "impact": "Direct : détermine quelles opérations sont exécutées, dans quel ordre et quelles sorties sont transmises au modèle."
+    },
+    {
+      "id": "trace-payload",
+      "title": "Payload expérimental sélectionné",
+      "category": "Expérimentation",
+      "path": "trace-payload.json",
+      "usage": "Copie modifiable du payload choisi dans une trace historique. Elle est figée dans l’instantané de configuration associé au rejeu ; elle ne remplace jamais le payload de la conversation originale.",
+      "impact": "Direct selon le type : prompt système, paramètres de requête du modèle ou texte/paramètres du scoring. Les champs non pris en charge restent conservés comme provenance sans effet d’exécution."
+    }
+  ]
+}
