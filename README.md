@@ -34,6 +34,8 @@ La publication est mise à jour depuis le dépôt. À l’ouverture ou au retour
 
 - [Documentation du client navigateur](browser/README.md)
 - [Décision d’architecture — application autonome navigateur](docs/adr/0002-autonomous-browser-first.md)
+- [Proposition d’architecture — coédition navigateur WebRTC, Yjs et TURN](docs/adr/0003-browser-collaboration-webrtc-yjs-turn.md) (proposée)
+- [Proposition d’architecture — découverte Nostr, collaboration WebRTC et identité durable des projets](docs/adr/0004-nostr-discovery-webrtc-durable-project-identity.md) (proposée)
 
 ### 2. Approche par prompt
 
