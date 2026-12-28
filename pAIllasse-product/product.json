@@ -45,6 +45,11 @@
         "id": "icare-references",
         "title": "Bibliographie et références ICARE",
         "url": "./resources/documents/REFERENCES.md"
+      },
+      {
+        "id": "icare-agentic-legacy",
+        "title": "Prompt agentique historique (non actif)",
+        "url": "./resources/prompts/ICARE_agentic_legacy.md"
       }
     ]
   },
@@ -140,14 +145,6 @@
         "kind": "builtin",
         "task": "llm",
         "resourceUrl": "./resources/prompts/ICARE_instructions_locale.md"
-      },
-      {
-        "id": "icare-agentic-legacy",
-        "name": "ICARE — Prompt agentique historique (non actif)",
-        "description": "Conservé pour référence. Il dépend des outils métier ICARE de l'ancienne PWA, qui ne sont pas encore portés comme extensions du nouveau runtime.",
-        "kind": "builtin",
-        "task": "llm",
-        "resourceUrl": "./resources/prompts/ICARE_agentic_legacy.md"
       }
     ]
   },
