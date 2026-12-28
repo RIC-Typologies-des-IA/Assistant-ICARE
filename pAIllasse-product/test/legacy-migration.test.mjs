@@ -12,6 +12,8 @@ requireFromRuntime("fake-indexeddb/auto");
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 const storage = await import(pathToFileURL(resolve(runtimeRoot, "src/storage/indexeddb.js")).href);
+const workspace = await import(pathToFileURL(resolve(runtimeRoot, "src/workspace/engine.js")).href);
+const { createWorkspaceState } = workspace;
 const {
   getMigrationMarker, getProject, getSetting, listProjects, listTurns,
   openPaillasseDatabase, putProject
@@ -145,7 +147,6 @@ test("copies local preferences without deleting their historical keys", () => {
 });
 
 test("adapts historical ICARE personal backups without losing generic workspace metadata", () => {
-  const { createWorkspaceState } = requireFromRuntime("../src/workspace/engine.js");
   const current = createWorkspaceState({
     communityProposals: [{ id: "proposal-preserved" }]
   });
