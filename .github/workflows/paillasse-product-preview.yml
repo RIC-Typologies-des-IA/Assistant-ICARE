@@ -34,12 +34,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: paillasse/browser/package-lock.json
 
       - name: Install pAIllasse dependencies
         working-directory: paillasse/browser
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: npm install --ignore-scripts --no-audit --no-fund
 
       - name: Validate product descriptor, resources and workflow against pAIllasse contracts
         working-directory: assistant-icare
