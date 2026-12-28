@@ -138,6 +138,13 @@ try {
   assert.ok(result.copiedNavigation);
   assert.equal(result.sourceProjectCount, 1);
 
+  assert.equal(await page.locator(".brand-subtitle").textContent(), "Référentiel ICARE");
+  assert.ok((await page.locator(".topbar-navigation").textContent()).includes("Référentiel"));
+  assert.ok((await page.locator(".chat-header-actions").textContent()).includes("Prompts système"));
+  assert.ok((await page.locator(".chat-header-actions").textContent()).includes("Moteurs"));
+  assert.ok((await page.locator(".product-principles").textContent()).includes("Explorer"));
+  assert.ok((await page.locator(".product-principles").textContent()).includes("Faire évoluer"));
+
   const prompts = await page.locator(".chat-prompt-select option").allTextContents();
   assert.ok(prompts.some(label => label.includes("Dialogue web")));
   assert.ok(!prompts.some(label => label.includes("agentique historique")));
