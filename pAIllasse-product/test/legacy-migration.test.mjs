@@ -19,7 +19,8 @@ const {
 const {
   copyLegacyLocalPreferences,
   ICARE_PRODUCT_ID,
-  migrateLegacyIcareDatabase
+  migrateLegacyIcareDatabase,
+  restoreLegacyIcareBackup
 } = await import("../legacy-migration.js");
 
 let sequence = 0;
@@ -141,4 +142,20 @@ test("copies local preferences without deleting their historical keys", () => {
   assert.equal(local.getItem("icare-theme"), "dark");
   assert.equal(local.getItem("paillasse:theme:" + ICARE_PRODUCT_ID), "dark");
   assert.equal(JSON.parse(local.getItem("paillasse:navigation:" + ICARE_PRODUCT_ID)).lastProjectId, "project-1");
+});
+
+test("adapts historical ICARE personal backups without losing generic workspace metadata", () => {
+  const { createWorkspaceState } = requireFromRuntime("../src/workspace/engine.js");
+  const current = createWorkspaceState({
+    communityProposals: [{ id: "proposal-preserved" }]
+  });
+  const restored = restoreLegacyIcareBackup(current, {
+    format: "icare-personal-customizations",
+    schemaVersion: 3,
+    documents: { old: { base: "a", draft: "b" } },
+    profiles: [],
+    traceLinks: []
+  });
+  assert.equal(restored.documents.old.draft, "b");
+  assert.equal(restored.communityProposals[0].id, "proposal-preserved");
 });
