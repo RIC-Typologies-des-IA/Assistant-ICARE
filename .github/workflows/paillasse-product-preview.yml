@@ -23,43 +23,54 @@ jobs:
         with:
           path: assistant-icare
 
-      - name: Download pAIllasse source
-        run: |
-          curl --fail --location --retry 3 \
-            https://api.github.com/repos/RIC-Typologies-des-IA/pAIllasse/tarball/architecture/product-config-and-boundaries \
-            --output /tmp/paillasse.tar.gz
-          mkdir paillasse
-          tar -xzf /tmp/paillasse.tar.gz --strip-components=1 -C paillasse
+      - name: Checkout pAIllasse runtime
+        uses: actions/checkout@v4
+        with:
+          repository: RIC-Typologies-des-IA/pAIllasse
+          ref: main
+          path: paillasse
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: paillasse/browser/package-lock.json
 
       - name: Install pAIllasse dependencies
-        working-directory: paillasse
-        run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: paillasse/browser
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Validate product descriptor, resources and workflow against pAIllasse contracts
+        working-directory: assistant-icare
+        env:
+          PAILLASSE_BROWSER_DIR: ${{ github.workspace }}/paillasse/browser
+        run: node pAIllasse-product/scripts/validate-product.mjs
 
       - name: Test pAIllasse runtime
-        working-directory: paillasse
+        working-directory: paillasse/browser
         run: npm test
 
-      - name: Validate ICARE workflow resources
-        working-directory: assistant-icare
-        run: node pAIllasse-product/scripts/validate-workflows.mjs
+      - name: Check pAIllasse runtime and architecture boundaries
+        working-directory: paillasse/browser
+        run: npm run check
 
-      - name: Assemble Assistant ICARE PWA
-        working-directory: paillasse
-        run: PAILLASSE_PRODUCT_DIR=../assistant-icare/pAIllasse-product npm run build
+      - name: Build pAIllasse runtime
+        working-directory: paillasse/browser
+        run: npm run build
 
-      - name: Verify assembled product branding
-        working-directory: paillasse
-        run: npm run verify:product-build
+      - name: Assemble ICARE product resources into preview
+        working-directory: paillasse/browser
+        run: |
+          mkdir -p dist/products/assistant-icare
+          cp ../../assistant-icare/pAIllasse-product/product.json dist/products/assistant-icare/product.json
+          cp -R ../../assistant-icare/pAIllasse-product/resources dist/products/assistant-icare/resources
+          cp dist/index.html dist/assistant-icare.html
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
         with:
           name: assistant-icare-paillasse-preview
-          path: paillasse/dist/
+          path: paillasse/browser/dist/
           if-no-files-found: error
           retention-days: 14
