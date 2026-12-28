@@ -20,11 +20,15 @@ validateProductConfiguration(product);
 assert.equal(product.id, "org.ric.assistant-icare", "L'identifiant doit préserver l'espace de stockage ICARE historique.");
 assert.deepEqual(product.scoring.criteria.map(({ id }) => id), ["i", "c", "a", "r", "e"]);
 assert.equal(product.prompts.defaultId, "icare-web-system");
+assert.equal(product.presentation.laboratoryTitle, "Référentiel ICARE");
+assert.equal(product.presentation.principles.length, 3);
 assert.ok(!product.prompts.items.some(({ id }) => id === "icare-agentic-legacy"), "Le prompt agentique historique ne doit pas être sélectionnable sans ses outils.");
 assert.equal(product.capabilities.experiments, false);
 assert.equal(product.capabilities.workflows, false);
 assert.equal(product.capabilities.collaboration, false);
 assert.equal(product.capabilities.annotations, false);
+assert.ok(!("workflow" in product), "Un workflow métier ne doit pas être déclaré actif avant son contrat d’exécution.");
+assert.ok(!("collaboration" in product), "Une politique de collaboration ne doit pas être déclarée avant son contrat.");
 
 const references = [
   ...product.prompts.items.map(item => item.resourceUrl),

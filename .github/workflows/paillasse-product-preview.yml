@@ -46,6 +46,12 @@ jobs:
           PAILLASSE_BROWSER_DIR: ${{ github.workspace }}/paillasse/browser
         run: node pAIllasse-product/scripts/validate-product.mjs
 
+      - name: Test ICARE product-owned recovery adapter
+        working-directory: assistant-icare
+        env:
+          PAILLASSE_BROWSER_DIR: ${{ github.workspace }}/paillasse/browser
+        run: node --test pAIllasse-product/test/*.test.mjs
+
       - name: Test pAIllasse runtime
         working-directory: paillasse/browser
         run: npm test
@@ -58,13 +64,31 @@ jobs:
         working-directory: paillasse/browser
         run: npm run build
 
-      - name: Assemble ICARE product resources into preview
+      - name: Bundle approved ICARE product extension
         working-directory: paillasse/browser
-        run: |
-          mkdir -p dist/products/assistant-icare
-          cp ../../assistant-icare/pAIllasse-product/product.json dist/products/assistant-icare/product.json
-          cp -R ../../assistant-icare/pAIllasse-product/resources dist/products/assistant-icare/resources
-          cp dist/index.html dist/assistant-icare.html
+        run: npx esbuild ../../assistant-icare/pAIllasse-product/extension.js --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/product-extension.js
+
+      - name: Prepare offline-capable ICARE preview
+        working-directory: assistant-icare
+        env:
+          PAILLASSE_BROWSER_DIR: ${{ github.workspace }}/paillasse/browser
+          PAILLASSE_DIST_DIR: ${{ github.workspace }}/paillasse/browser/dist
+        run: node pAIllasse-product/scripts/prepare-preview.mjs
+
+      - name: Verify PWA shell and product precache
+        working-directory: paillasse/browser
+        run: node scripts/check-pwa-assets.mjs
+
+      - name: Install Chromium for product browser smoke test
+        working-directory: paillasse/browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Exercise ICARE product in a real browser
+        working-directory: assistant-icare
+        env:
+          PAILLASSE_BROWSER_DIR: ${{ github.workspace }}/paillasse/browser
+          PAILLASSE_DIST_DIR: ${{ github.workspace }}/paillasse/browser/dist
+        run: node --test pAIllasse-product/test/product-preview.browser.mjs
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4

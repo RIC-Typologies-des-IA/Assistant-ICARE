@@ -148,6 +148,28 @@
       }
     ]
   },
-  "workflow": {},
-  "collaboration": {}
+  "presentation": {
+    "workspaceTitle": "Dialogue maïeutique",
+    "laboratoryTitle": "Référentiel ICARE",
+    "navigation": {
+      "home": "Dialogue",
+      "prompts": "Prompts système",
+      "inference": "Moteurs",
+      "documents": "Mes documents"
+    },
+    "principles": [
+      {
+        "title": "Explorer",
+        "description": "Faire émerger les intentions, les représentations, les faits et les incertitudes."
+      },
+      {
+        "title": "Relier",
+        "description": "Mettre en relation les cinq dimensions et rendre visibles les tensions du système."
+      },
+      {
+        "title": "Faire évoluer",
+        "description": "Éclairer les options et les apprentissages sans décider à la place de l’utilisateur."
+      }
+    ]
+  }
 }
