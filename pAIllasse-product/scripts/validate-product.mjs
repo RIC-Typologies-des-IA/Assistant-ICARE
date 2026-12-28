@@ -20,6 +20,7 @@ validateProductConfiguration(product);
 assert.equal(product.id, "org.ric.assistant-icare", "L'identifiant doit préserver l'espace de stockage ICARE historique.");
 assert.deepEqual(product.scoring.criteria.map(({ id }) => id), ["i", "c", "a", "r", "e"]);
 assert.equal(product.prompts.defaultId, "icare-web-system");
+assert.ok(!product.prompts.items.some(({ id }) => id === "icare-agentic-legacy"), "Le prompt agentique historique ne doit pas être sélectionnable sans ses outils.");
 assert.equal(product.capabilities.experiments, false);
 assert.equal(product.capabilities.workflows, false);
 assert.equal(product.capabilities.collaboration, false);
