@@ -36,10 +36,6 @@ Le workflow `.github/workflows/paillasse-product-preview.yml` :
 4. exécute les tests et contrôles du runtime ;
 5. construit la PWA et assemble les ressources ICARE dans un artefact de prévisualisation.
 
-Pour ouvrir l'artefact, charger l'index avec le paramètre :
+Pour ouvrir l'artefact, ouvrir `assistant-icare.html`. Cette entrée sélectionne le descripteur ICARE, charge l'extension approuvée avant le runtime et ajoute l'extension, le descripteur et ses ressources au précache du Service Worker. La première ouverture doit être effectuée en ligne afin que le Service Worker installe ce précache.
 
-```text
-?product=./products/assistant-icare/product.json
-```
-
-Cette prévisualisation ne remplace pas le déploiement historique Assistant-ICARE et ne migre aucune donnée utilisateur.
+Cette prévisualisation ne remplace pas le déploiement historique Assistant-ICARE. La reprise des données historiques est testée automatiquement, mais le déploiement utilisateur reste conditionné à un essai contrôlé sur une copie réelle de base.
