@@ -27,6 +27,7 @@ await cp(path.join(productRoot, "resources"), path.join(browserProductRoot, "res
 await cp(path.join(productRoot, "resources"), path.join(distProductRoot, "resources"), { recursive: true });
 
 const requiredAssets = [
+  "./assistant-icare.html",
   "./product-extension.js",
   "./products/assistant-icare/product.json",
   ...references.map(reference => {
