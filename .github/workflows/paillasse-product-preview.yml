@@ -79,6 +79,17 @@ jobs:
         working-directory: paillasse/browser
         run: node scripts/check-pwa-assets.mjs
 
+      - name: Install Chromium for product browser smoke test
+        working-directory: paillasse/browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Exercise ICARE product in a real browser
+        working-directory: assistant-icare
+        env:
+          PAILLASSE_BROWSER_DIR: ${{ github.workspace }}/paillasse/browser
+          PAILLASSE_DIST_DIR: ${{ github.workspace }}/paillasse/browser/dist
+        run: node --test pAIllasse-product/test/product-preview.browser.mjs
+
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
         with:
