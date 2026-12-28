@@ -16,7 +16,7 @@ L'identifiant `org.ric.assistant-icare` est conservé : il correspond à l'espac
 
 Les cinq critères de scoring sont déclarés dans `scoring.criteria`. Le moteur ne connaît ni leur nombre ni leur signification. Les prompts intégrés sont déclarés dans `prompts.items` et chargés depuis les ressources de ce répertoire. Les documents et ressources méthodologiques restent ici. Les ressources `content.documents` sont préservées et empaquetées hors ligne, mais le shell actuel n'expose pas encore de navigateur dédié au référentiel produit : l'entrée « Mes documents » ouvre l'éditeur personnel générique. Il ne faut donc pas présenter ces ressources comme une bibliothèque métier déjà consultable.
 
-Les capacités expérimentales, de workflow, de collaboration et d'annotations restent désactivées tant que leur parcours métier n'a pas été raccordé et validé de bout en bout. Le workflow historique est conservé comme ressource et validé contre le moteur générique ; sa mise en production reste distincte de sa simple présence.
+Les capacités expérimentales, de workflow, de collaboration et d'annotations restent désactivées tant que leur parcours métier n'a pas été raccordé et validé de bout en bout. Les prompts produit restent consultables et sélectionnables même avant la configuration d'un profil d'inférence ; l'envoi de messages reste naturellement indisponible tant qu'aucun moteur n'est configuré. Le workflow historique est conservé comme ressource et validé contre le moteur générique ; sa mise en production reste distincte de sa simple présence.
 
 ## Ressources et conservation
 
