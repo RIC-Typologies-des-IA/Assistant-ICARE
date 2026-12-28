@@ -26,7 +26,7 @@ jobs:
       - name: Download pAIllasse runtime source
         run: |
           curl --fail --location --retry 3 \
-            https://api.github.com/repos/RIC-Typologies-des-IA/pAIllasse/tarball/architecture/product-extension-boundary \
+            https://api.github.com/repos/RIC-Typologies-des-IA/pAIllasse/tarball/7723f76bb127c03f2da60b8667764aa60470451c0cc472bfbc984cae0514d44a \
             --output /tmp/paillasse.tar.gz
           mkdir paillasse
           tar -xzf /tmp/paillasse.tar.gz --strip-components=1 -C paillasse
