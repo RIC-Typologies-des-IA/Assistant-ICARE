@@ -139,7 +139,7 @@ try {
   assert.equal(result.sourceProjectCount, 1);
 
   assert.equal(await page.locator(".brand-subtitle").textContent(), "Référentiel ICARE");
-  assert.ok((await page.locator(".topbar-navigation").textContent()).includes("Référentiel"));
+  assert.ok((await page.locator(".topbar-navigation").textContent()).includes("Mes documents"));
   assert.ok((await page.locator(".chat-header-actions").textContent()).includes("Prompts système"));
   assert.ok((await page.locator(".chat-header-actions").textContent()).includes("Moteurs"));
   assert.ok((await page.locator(".product-principles").textContent()).includes("Explorer"));
