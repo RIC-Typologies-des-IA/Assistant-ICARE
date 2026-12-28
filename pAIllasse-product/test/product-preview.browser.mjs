@@ -155,7 +155,34 @@ try {
   assert.deepEqual(pageErrors, []);
   await page.context().setOffline(false);
 
-  console.log("Assistant ICARE browser preview passed: product boot, approved extension, legacy recovery, prompt selection, source preservation and offline reload.");
+  // A fresh browser context models publication on a new origin: there is no
+  // historical IndexedDB database to recover, and startup must still succeed.
+  const freshContext = await browser.newContext();
+  try {
+    const freshPage = await freshContext.newPage();
+    const freshPageErrors = [];
+    freshPage.on("pageerror", error => freshPageErrors.push(error.message));
+    await freshPage.goto(origin + "/assistant-icare.html");
+    await freshPage.waitForSelector(".chat-workspace", { timeout: 15000 });
+    const freshState = await freshPage.evaluate(async () => {
+      const databases = await indexedDB.databases();
+      return {
+        title: document.title,
+        legacyDatabaseExists: databases.some(database => database.name === "icare-browser"),
+        targetDatabaseExists: databases.some(database => database.name === "paillasse-browser"),
+        extensionRegistered: typeof globalThis.PAILLASSE_PRODUCT_EXTENSION?.initializeStorage === "function"
+      };
+    });
+    assert.match(freshState.title, /Assistant ICARE/);
+    assert.equal(freshState.legacyDatabaseExists, false);
+    assert.equal(freshState.targetDatabaseExists, true);
+    assert.equal(freshState.extensionRegistered, true);
+    assert.deepEqual(freshPageErrors, []);
+  } finally {
+    await freshContext.close();
+  }
+
+  console.log("Assistant ICARE browser preview passed: product boot, optional legacy recovery, fresh-origin startup, prompt selection, source preservation and offline reload.");
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
