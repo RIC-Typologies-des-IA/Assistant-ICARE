@@ -66,14 +66,18 @@ jobs:
 
       - name: Bundle approved ICARE product extension
         working-directory: paillasse/browser
-        run: |
-          npx esbuild ../../assistant-icare/pAIllasse-product/extension.js --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/product-extension.js
-          node --input-type=module -e 'import { readFile, writeFile } from "node:fs/promises"; const path = "dist/index.html"; const html = await readFile(path, "utf8"); const app = `<script type="module" src="./app.bundle.js"></script>`; if (!html.includes(app)) throw new Error("App entrypoint not found"); const withExtension = html.replace(app, `<script type="module" src="./product-extension.js"></script>\\n  ${app}`); await writeFile(path, withExtension);'
-          mkdir -p dist/products/assistant-icare
-          cp ../../assistant-icare/pAIllasse-product/product.json dist/products/assistant-icare/product.json
-          cp -R ../../assistant-icare/pAIllasse-product/resources dist/products/assistant-icare/resources
-          cp dist/index.html dist/assistant-icare.html
-          node --input-type=module -e 'import { readFile, writeFile } from "node:fs/promises"; const path = "dist/assistant-icare.html"; let html = await readFile(path, "utf8"); const app = `<script type="module" src="./app.bundle.js"></script>`; const boot = `<script>const url = new URL(location.href); url.searchParams.set("product", "./products/assistant-icare/product.json"); history.replaceState(null, "", url);</script>\\n  ${app}`; html = html.replace(app, boot); await writeFile(path, html);'
+        run: npx esbuild ../../assistant-icare/pAIllasse-product/extension.js --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/product-extension.js
+
+      - name: Prepare offline-capable ICARE preview
+        working-directory: assistant-icare
+        env:
+          PAILLASSE_BROWSER_DIR: ${{ github.workspace }}/paillasse/browser
+          PAILLASSE_DIST_DIR: ${{ github.workspace }}/paillasse/browser/dist
+        run: node pAIllasse-product/scripts/prepare-preview.mjs
+
+      - name: Verify PWA shell and product precache
+        working-directory: paillasse/browser
+        run: node scripts/check-pwa-assets.mjs
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
