@@ -27,6 +27,8 @@ assert.equal(product.capabilities.experiments, false);
 assert.equal(product.capabilities.workflows, false);
 assert.equal(product.capabilities.collaboration, false);
 assert.equal(product.capabilities.annotations, false);
+assert.ok(!("workflow" in product), "Un workflow métier ne doit pas être déclaré actif avant son contrat d’exécution.");
+assert.ok(!("collaboration" in product), "Une politique de collaboration ne doit pas être déclarée avant son contrat.");
 
 const references = [
   ...product.prompts.items.map(item => item.resourceUrl),
