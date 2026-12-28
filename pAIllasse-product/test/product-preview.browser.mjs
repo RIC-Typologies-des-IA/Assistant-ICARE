@@ -142,7 +142,18 @@ try {
   assert.ok(prompts.some(label => label.includes("Dialogue web")));
   assert.ok(!prompts.some(label => label.includes("agentique historique")));
   assert.deepEqual(pageErrors, []);
-  console.log("Assistant ICARE browser preview passed: product boot, approved extension, legacy recovery, prompt selection and source preservation.");
+
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await page.context().setOffline(true);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".chat-workspace", { timeout: 15000 });
+  assert.match(await page.title(), /Assistant ICARE/);
+  const offlinePrompts = await page.locator(".chat-prompt-select option").allTextContents();
+  assert.ok(offlinePrompts.some(label => label.includes("Dialogue web")));
+  await page.context().setOffline(false);
+
+  console.log("Assistant ICARE browser preview passed: product boot, approved extension, legacy recovery, prompt selection, source preservation and offline reload.");
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
