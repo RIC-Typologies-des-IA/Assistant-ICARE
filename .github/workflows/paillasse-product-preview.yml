@@ -26,7 +26,7 @@ jobs:
       - name: Download pAIllasse runtime source
         run: |
           curl --fail --location --retry 3 \
-            https://api.github.com/repos/RIC-Typologies-des-IA/pAIllasse/tarball/main \
+            https://api.github.com/repos/RIC-Typologies-des-IA/pAIllasse/tarball/fb2ca74ddbd63655b90cb2f8da2303144e530540f5a9156d81e63afc2d2c6c11 \
             --output /tmp/paillasse.tar.gz
           mkdir paillasse
           tar -xzf /tmp/paillasse.tar.gz --strip-components=1 -C paillasse
