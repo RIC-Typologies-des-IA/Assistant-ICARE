@@ -107,7 +107,7 @@ test("migrates ICARE projects, turns, workspace settings and encrypted credentia
   const second = await migrateLegacyIcareDatabase({ sourceName, targetDb: db });
   assert.equal(second.status, "already-migrated");
   assert.deepEqual(await readLegacyCounts(sourceName), { projects: 1, turns: 1, settings: 5 });
-  assert.deepEqual(await getMigrationMarker(db, ICARE_PRODUCT_ID + ":" + ICARE_PRODUCT_ID + ":" + sourceName + ":v1:projects").then(marker => marker.recordCount), 1);
+  assert.deepEqual(await getMigrationMarker(db, ICARE_PRODUCT_ID + ":" + sourceName + ":v1:projects").then(marker => marker.recordCount), 1);
   db.close();
 });
 
@@ -130,7 +130,7 @@ test("resumes a partially completed migration by store marker", async () => {
     turns: [{ id: "turn-1", projectId: "project-1", assistant: "Réponse" }],
     settings: [{ id: "workspace:project-1", referenceDocuments: [] }]
   });
-  const markerId = sourceName + ":v1:projects";
+  const markerId = ICARE_PRODUCT_ID + ":" + sourceName + ":v1:projects";
   await commitProductImportBatch(db, {
     productId: ICARE_PRODUCT_ID,
     storeName: "projects",
