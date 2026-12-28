@@ -121,13 +121,11 @@ test("refuses to overwrite target product data and leaves the historical source 
 
 test("reports a missing legacy database without manufacturing a source", async () => {
   const sourceName = unique("absent-icare-db");
-  const result = await migrateLegacyIcareDatabase({
-    sourceName,
-    targetDb: await openPaillasseDatabase({ name: unique("paillasse-browser") })
-  });
+  const targetDb = await openPaillasseDatabase({ name: unique("paillasse-browser") });
+  const result = await migrateLegacyIcareDatabase({ sourceName, targetDb });
   assert.equal(result.status, "not-found");
   assert.ok(!(await indexedDB.databases()).some(item => item.name === sourceName));
-  result.db?.close?.();
+  targetDb.close();
 });
 
 test("copies local preferences without deleting their historical keys", () => {
