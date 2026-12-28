@@ -49,6 +49,8 @@ const assistantIndex = html.replace(
 );
 await writeFile(path.join(distRoot, "assistant-icare.html"), assistantIndex);
 
+await cp(path.join(distRoot, "product-extension.js"), path.join(browserRoot, "product-extension.js"));
+
 const serviceWorkerPath = path.join(distRoot, "sw.js");
 let serviceWorker = await readFile(serviceWorkerPath, "utf8");
 const filesMatch = serviceWorker.match(/const FILES = \[([\s\S]*?)\];/);
