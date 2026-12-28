@@ -15,7 +15,7 @@ const storage = await import(pathToFileURL(resolve(runtimeRoot, "src/storage/ind
 const workspace = await import(pathToFileURL(resolve(runtimeRoot, "src/workspace/engine.js")).href);
 const { createWorkspaceState } = workspace;
 const {
-  getMigrationMarker, getProject, getSetting, listProjects, listTurns,
+  commitProductImportBatch, getMigrationMarker, getProject, getSetting, listProjects, listTurns,
   openPaillasseDatabase, putProject
 } = storage;
 const {
@@ -119,6 +119,38 @@ test("refuses to overwrite target product data and leaves the historical source 
   await assert.rejects(migrateLegacyIcareDatabase({ sourceName, targetDb: db }), /données pAIllasse existent déjà/);
   assert.equal((await readLegacyCounts(sourceName)).projects, 1);
   assert.equal((await getProject(db, ICARE_PRODUCT_ID, "project-1")).title, "Déjà présent");
+  db.close();
+});
+
+test("resumes a partially completed migration by store marker", async () => {
+  const sourceName = unique("icare-browser");
+  const db = await openPaillasseDatabase({ name: unique("paillasse-browser") });
+  await createLegacyDatabase(sourceName, {
+    projects: [{ id: "project-1", name: "Projet historique" }],
+    turns: [{ id: "turn-1", projectId: "project-1", assistant: "Réponse" }],
+    settings: [{ id: "workspace:project-1", referenceDocuments: [] }]
+  });
+  const markerId = sourceName + ":v1:projects";
+  await commitProductImportBatch(db, {
+    productId: ICARE_PRODUCT_ID,
+    storeName: "projects",
+    records: [{
+      productId: ICARE_PRODUCT_ID,
+      id: "project-1",
+      schemaVersion: 1,
+      title: "Projet déjà repris",
+      payload: { id: "project-1", name: "Projet historique" },
+      source: { database: sourceName, store: "projects", key: "project-1" }
+    }],
+    marker: { id: markerId, productId: ICARE_PRODUCT_ID, recordCount: 1 }
+  });
+
+  const result = await migrateLegacyIcareDatabase({ sourceName, targetDb: db });
+  assert.equal(result.status, "migrated");
+  assert.deepEqual(result.counts, { projects: 0, turns: 1, settings: 1 });
+  assert.equal((await getProject(db, ICARE_PRODUCT_ID, "project-1")).title, "Projet déjà repris");
+  assert.equal((await listTurns(db, ICARE_PRODUCT_ID, "project-1"))[0].payload.assistant, "Réponse");
+  assert.equal((await getSetting(db, ICARE_PRODUCT_ID, "workspace:project-1")).referenceDocuments.length, 0);
   db.close();
 });
 
