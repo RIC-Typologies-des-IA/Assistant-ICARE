@@ -104,7 +104,7 @@ try {
     return result.project?.title === "Projet historique"
       && result.turn?.payload?.assistant === "Réponse"
       && result.setting?.value?.referenceDocuments?.[0]?.id === "attachment-1";
-  }, { timeout: 15000 });
+  }, undefined, { timeout: 15000 });
 
   const result = await page.evaluate(async () => {
     const productId = "org.ric.assistant-icare";
@@ -145,12 +145,14 @@ try {
 
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.reload();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout: 15000 });
   await page.context().setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector(".chat-workspace", { timeout: 15000 });
   assert.match(await page.title(), /Assistant ICARE/);
   const offlinePrompts = await page.locator(".chat-prompt-select option").allTextContents();
   assert.ok(offlinePrompts.some(label => label.includes("Dialogue web")));
+  assert.deepEqual(pageErrors, []);
   await page.context().setOffline(false);
 
   console.log("Assistant ICARE browser preview passed: product boot, approved extension, legacy recovery, prompt selection, source preservation and offline reload.");
