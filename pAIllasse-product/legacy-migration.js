@@ -126,7 +126,7 @@ export async function migrateLegacyIcareDatabase({
       if (!source.hasStore(storeName)) {
         throw new Error("La base historique ne contient pas le magasin attendu : " + storeName);
       }
-      const markerId = sourceName + ":v" + source.version + ":" + storeName;
+      const markerId = productId + ":" + sourceName + ":v" + source.version + ":" + storeName;
       if (await getMigrationMarker(targetDb, markerId)) {
         counts[storeName] = 0;
         continue;
