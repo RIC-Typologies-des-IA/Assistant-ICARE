@@ -107,7 +107,7 @@ test("migrates ICARE projects, turns, workspace settings and encrypted credentia
   const second = await migrateLegacyIcareDatabase({ sourceName, targetDb: db });
   assert.equal(second.status, "already-migrated");
   assert.deepEqual(await readLegacyCounts(sourceName), { projects: 1, turns: 1, settings: 5 });
-  assert.deepEqual(await getMigrationMarker(db, sourceName + ":v1:projects").then(marker => marker.recordCount), 1);
+  assert.deepEqual(await getMigrationMarker(db, ICARE_PRODUCT_ID + ":" + ICARE_PRODUCT_ID + ":" + sourceName + ":v1:projects").then(marker => marker.recordCount), 1);
   db.close();
 });
 
