@@ -72,3 +72,7 @@ Les opérations reçues alimentent la même projection applicative que l'interfa
 - Le bot et l'Activity ne doivent pas être exposés à des communautés non fiables avant l'ajout des ACL projet/utilisateur.
 - L'Activity utilise le SDK Embedded App épinglé à une version précise via un module ESM externe ; l'accès au CDN est nécessaire au chargement de ce module.
 - La présence, les invitations et les événements de participants Discord ne remplacent pas le journal d'opérations CRDT. La collaboration métier s'appuie sur les projets et les répliques ICARE.
+
+## Frontière avec pAIllasse
+
+La responsabilité cible de l'infrastructure collaborative est portée par [pAIllasse](https://github.com/RIC-Typologies-des-IA/pAIllasse), et non par ce dépôt : identités et appareils, clés, vérification et confiance, invitations, autorisations, politiques d'accès, découverte NOSTR, transport, réplication, synchronisation, stockage et révocation. ICARE conserve sa méthode maïeutique, ses contenus, ses référentiels et ses règles métier ; il consomme les capacités de pAIllasse par des contrats publics. Les mécanismes décrits ici correspondent à l'état historique ou transitoire du runtime et ne constituent pas une seconde cible d'architecture. Voir [la frontière d'architecture avec pAIllasse](paillasse-architecture-boundary.md).
