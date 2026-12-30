@@ -40,3 +40,7 @@ Aucun salon n'est créé par dimension ICARE.
 - Les opérations sont attribuées à un acteur, mais ne portent pas encore de signature cryptographique vérifiable. Les pairs disposant d'un jeton de réplication projet restent des pairs de confiance.
 - Les ACL protègent les entrées Bot et Activity. Les routes API génériques ne disposent pas encore d'une session utilisateur obligatoire ; ne pas exposer le runtime directement à un réseau non fiable avant la tranche d'authentification API globale.
 - L'interface PWA locale n'a pas encore de gestionnaire d'identité/membership utilisateur.
+
+## Frontière avec pAIllasse
+
+La responsabilité cible de l'infrastructure collaborative est portée par [pAIllasse](https://github.com/RIC-Typologies-des-IA/pAIllasse), et non par ce dépôt : identités et appareils, clés, vérification et confiance, invitations, autorisations, politiques d'accès, découverte NOSTR, transport, réplication, synchronisation, stockage et révocation. ICARE conserve sa méthode maïeutique, ses contenus, ses référentiels et ses règles métier ; il consomme les capacités de pAIllasse par des contrats publics. Les mécanismes décrits ici correspondent à l'état historique ou transitoire du runtime et ne constituent pas une seconde cible d'architecture. Voir [la frontière d'architecture avec pAIllasse](paillasse-architecture-boundary.md).
