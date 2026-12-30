@@ -104,3 +104,7 @@ Ces primitives ne déterminent pas si deux hypothèses sont vraies, si deux obse
 4. **Dépendance externe** : garder ces primitives internes pour l'instant évite d'enfermer le modèle métier dans une bibliothèque. Une comparaison avec Yjs/Automerge reste pertinente si l'on veut répliquer des documents riches ou des séquences collaboratives caractère par caractère ; ce n'est pas nécessaire pour les premières données ICARE structurées.
 
 Ces points sont des propositions d'architecture, pas des décisions irréversibles.
+
+## Frontière avec pAIllasse
+
+La responsabilité cible de l'infrastructure collaborative est portée par [pAIllasse](https://github.com/RIC-Typologies-des-IA/pAIllasse), et non par ce dépôt : identités et appareils, clés, vérification et confiance, invitations, autorisations, politiques d'accès, découverte NOSTR, transport, réplication, synchronisation, stockage et révocation. ICARE conserve sa méthode maïeutique, ses contenus, ses référentiels et ses règles métier ; il consomme les capacités de pAIllasse par des contrats publics. Les mécanismes décrits ici correspondent à l'état historique ou transitoire du runtime et ne constituent pas une seconde cible d'architecture. Voir [la frontière d'architecture avec pAIllasse](paillasse-architecture-boundary.md).

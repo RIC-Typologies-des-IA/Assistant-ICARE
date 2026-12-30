@@ -60,3 +60,7 @@ Les accès Discord sont également des données de projet répliquées :
 - une révocation reçue avant le grant qu'elle cite est mise en attente par rejet/retry plutôt que d'être appliquée sans preuve de l'ajout observé.
 
 La table SQLite `project_members` est une projection matérialisée reconstruisible. Elle n'est pas la source de vérité. Les identités humaines sont distinctes des identités de réplique ; les acteurs sont pour l'instant des identifiants Discord déclaratifs, pas des signatures cryptographiques.
+
+## Frontière avec pAIllasse
+
+La responsabilité cible de l'infrastructure collaborative est portée par [pAIllasse](https://github.com/RIC-Typologies-des-IA/pAIllasse), et non par ce dépôt : identités et appareils, clés, vérification et confiance, invitations, autorisations, politiques d'accès, découverte NOSTR, transport, réplication, synchronisation, stockage et révocation. ICARE conserve sa méthode maïeutique, ses contenus, ses référentiels et ses règles métier ; il consomme les capacités de pAIllasse par des contrats publics. Les mécanismes décrits ici correspondent à l'état historique ou transitoire du runtime et ne constituent pas une seconde cible d'architecture. Voir [la frontière d'architecture avec pAIllasse](paillasse-architecture-boundary.md).
